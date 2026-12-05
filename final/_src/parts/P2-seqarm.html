@@ -139,12 +139,12 @@
 <figure class="fig"><svg viewBox="0 0 360 380" role="img" aria-label="five steps">
 <g>
 <rect class="bl" x="40" y="10" width="280" height="52" rx="10"/><text x="180" y="32" text-anchor="middle" class="b">1. Sort phase</text><text x="180" y="51" text-anchor="middle" class="small">customer-id（major key）+ time（minor key）排好</text>
-<rect class="hl" x="40" y="82" width="280" height="52" rx="10"/><text x="180" y="104" text-anchor="middle" class="b">2. Litemset phase</text><text x="180" y="123" text-anchor="middle" class="small">Apriori 搵 frequent itemsets（support 用人計）→ map 做 1,2,3…</text>
+<rect class="hl" x="40" y="82" width="280" height="52" rx="10"/><text x="180" y="104" text-anchor="middle" class="b">2. Litemset phase</text><text x="180" y="123" text-anchor="middle" class="small">Apriori 搵 frequent itemsets → map 做 ID</text>
 <rect class="hl" x="40" y="154" width="280" height="52" rx="10"/><text x="180" y="176" text-anchor="middle" class="b">3. Transformation phase</text><text x="180" y="195" text-anchor="middle" class="small">每個 transaction → 佢包含嘅 frequent itemsets 嘅 ID</text>
-<rect class="ac" x="40" y="226" width="280" height="52" rx="10"/><text x="180" y="248" text-anchor="middle" class="b">4. Sequence phase</text><text x="180" y="267" text-anchor="middle" class="small">AprioriAll：L1 → C2 → L2 → C3 → … 搵 frequent sequences</text>
+<rect class="ac" x="40" y="226" width="280" height="52" rx="10"/><text x="180" y="248" text-anchor="middle" class="b">4. Sequence phase</text><text x="180" y="267" text-anchor="middle" class="small">AprioriAll：L1 → C2 → L2 → C3 → …</text>
 <rect class="gy" x="40" y="298" width="280" height="52" rx="10"/><text x="180" y="320" text-anchor="middle" class="b">5. Maximal phase（optional）</text><text x="180" y="339" text-anchor="middle" class="small">刪走被其他 frequent sequence 包含嘅 sequence</text>
 <g class="ln"><line x1="180" y1="62" x2="180" y2="80"/><line x1="180" y1="134" x2="180" y2="152"/><line x1="180" y1="206" x2="180" y2="224"/><line x1="180" y1="278" x2="180" y2="296"/></g>
-<text x="180" y="372" text-anchor="middle" class="small">考試最常考 step 2（itemset size）、3（transformation）、4（frequent sequences）</text>
+<text x="180" y="372" text-anchor="middle" class="small">最常考：step 2、3、4</text>
 </g></svg><figcaption>Sequential pattern mining 五個 step（L3 slide 5）</figcaption></figure>
 <span class="lab trap">易錯</span>
 <ul><li>Step 2 嘅 frequent itemset 係<b>同一個 transaction 入面</b>嘅組合；step 4 先講先後次序。</li>
@@ -298,7 +298,7 @@ $$\text{interest (lift)} = \frac{\text{support}(S)}{\text{support}(S_f)\times \t
 <li>每個 transaction 得 1 個 item（2023、期中）→ 每個長度有 \(\binom{n}{k}\) 個位置組合，有重複 item 就要減走重複嘅。</li></ul>
 <span class="lab pic">決策圖</span>
 <figure class="fig"><svg viewBox="0 0 360 300" role="img" aria-label="counting decision">
-<rect class="bl" x="70" y="8" width="220" height="40" rx="8"/><text x="180" y="33" text-anchor="middle" class="b">Customer 有幾多個 transaction（n）？</text>
+<rect class="bl" x="70" y="8" width="220" height="40" rx="8"/><text x="180" y="33" text-anchor="middle" class="b">有幾多個 transaction（n）？</text>
 <line class="ln" x1="120" y1="48" x2="70" y2="80"/><line class="ln" x1="240" y1="48" x2="290" y2="80"/>
 <rect class="gy" x="10" y="80" width="130" height="44" rx="8"/><text x="75" y="100" text-anchor="middle">n &lt; k</text><text x="75" y="117" text-anchor="middle" class="tbad">答 0</text>
 <rect class="bx" x="200" y="80" width="150" height="44" rx="8"/><text x="275" y="100" text-anchor="middle">n ≥ k</text><text x="275" y="117" text-anchor="middle" class="small">每格得 1 個 item？</text>

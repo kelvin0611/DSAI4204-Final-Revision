@@ -65,7 +65,7 @@ svg .gy{fill:#E6E8EC;stroke:#9AA4B1;stroke-width:1.2}
 svg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.4}
 svg .wn{fill:var(--warnbg);stroke:var(--warn);stroke-width:1.4}
 svg .ok{fill:var(--okbg);stroke:var(--ok);stroke-width:1.4}
-svg .small{font-size:12.5px;fill:var(--mut)}svg .b{font-weight:700}
+svg .small{font-size:11px;fill:var(--mut)}svg .b{font-weight:700}
 svg .tacc{fill:var(--acc);font-weight:700}svg .tok{fill:var(--ok);font-weight:700}svg .tbad{fill:var(--bad);font-weight:700}
 .done{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:6px 0 0}
 .done input{width:18px;height:18px}
@@ -75,6 +75,7 @@ svg .tacc{fill:var(--acc);font-weight:700}svg .tok{fill:var(--ok);font-weight:70
 .lab.why{background:var(--blue)}.lab.pic{background:var(--warn)}.lab.eg{background:var(--acc)}.lab.trap{background:var(--bad)}.lab.one{background:var(--ink)}
 .one{font-weight:600;background:var(--soft);border-radius:8px;padding:6px 10px;margin:6px 0}
 figure.fig{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+figure.fig svg{max-width:420px}
 figure.fig figcaption{font-size:13.5px;color:var(--mut);text-align:center;margin-top:6px}
 ol.steps{padding-left:0;list-style:none;counter-reset:s}
 ol.steps>li{counter-increment:s;position:relative;padding:8px 10px 8px 42px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:10px}
