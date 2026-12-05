@@ -1,0 +1,720 @@
+<h1>P2 · Sequential Association Rule Mining（L3）</h1>
+<p class="sub"><span class="tag t-must">年年必考</span> Final Section B1 由 2023 到 2025 都係呢題（20 分）· 對應 L3、Tutorial T2、Quiz 2、2026 期中 A3 + B2、2022 Q1b、2023–2025 B1</p>
+<ul class="toc">
+<li><a href="#exam">一、點考</a></li><li><a href="#notes">二、筆記：由零講起</a></li>
+<li><a href="#demo">三、完整示範：2025 B1</a></li><li><a href="#past">四、Past paper 全答</a></li>
+<li><a href="#drill">五、Drill：預測／變體題</a></li><li><a href="#fill">六、填充／互動表</a></li>
+<li><a href="#mcq">七、T/F + MC</a></li><li><a href="#short">八、短答題</a></li><li><a href="#faq">九、常見疑問</a></li></ul>
+
+<h2 id="exam">一、點考</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li><b>Sequence</b>（序列）＝ 一串<b>按時間排好</b>嘅 <b>itemset</b>，寫做 \(\langle s_1\, s_2 \dots s_n\rangle\)。同一時間買嘅嘢用括號包埋：\(\langle (30)(40\ 70)\rangle\)。</li>
+<li><b>Support 用「人」計</b>（customer），唔係用 transaction 計：有幾多個 customer 嘅 sequence <b>包含</b>呢個 pattern。</li>
+<li>5 個 step：<b>Sort → Litemset（Apriori 搵 frequent itemsets）→ Transformation → Sequence（AprioriAll）→ Maximal</b>。</li>
+<li>年年問：<b>largest itemset size</b>（＝最大嗰個 transaction 有幾多 items）、<b>longest sequence length</b>（＝最多 transaction 嗰個 customer 有幾多個 transaction）、列 frequent 2-sequences、數 k-sequences、做 transformation、計 rule 嘅 support／confidence。</li>
+<li>數 k-sequences：揀 k 個 transaction，每個 transaction 揀一個 non-empty subset → \(\prod (2^{|t|}-1)\)；transaction 唔夠 k 個就係 <b>0</b>。</li></ul></div>
+
+<h3>歷年題目／分數</h3>
+<div class="tw"><table class="stack"><tr><th>卷</th><th>題目（點樣問）</th><th>分數</th></tr>
+<tr><td>2025 B1</td><td>Smart city 居民每週用咩設施：(a) largest itemset size (b) longest sequence length (c) 列一個多過 1 item 嘅 frequent 1-sequence (d) 列兩個 frequent 2-sequences (e) R004 有幾多個 3-sequence (f) R001 有幾多個 2-sequence (g) R004 嘅 transformation step（min_sup 50%）</td><td>2+2+2+3+2+3+6 = 20</td></tr>
+<tr><td>2024 B1</td><td>旅客每 3 個月去邊度：(a) largest itemset + longest sequence (b) 兩個 frequent 2-sequences（50%）(c) 0004 有幾多個 4-sequence (d) 0004 transformation（35%）(e) (Phuket, Tokyo) ⇒ Seoul 嘅 support + confidence</td><td>4×5 = 20</td></tr>
+<tr><td>2023 B1</td><td>旅客城市 sequence（每格一個城市）：(a) 列晒 30003 嘅 sub-sequences (b) largest itemset + longest sequence (c) 30005 transformation（35%）(d) Beijing Osaka ⇒ Hamburg 嘅 support、confidence、interest</td><td>6+4+4+6 = 20</td></tr>
+<tr><td>2022 Q1(b)</td><td>投資者買賣股票：(i) largest itemset + longest sequence (ii) 兩個 frequent 2-sequences（50%）(iii) 0004 有幾多個 4-sequence</td><td>4+4+5 = 13</td></tr>
+<tr><td>2026 期中 B2</td><td>網上課程 sequence：(a) 30002 嘅 sub-sequences（有重複課程）(b) largest itemset + longest sequence (c) 30003 transformation</td><td>12+6+7 = 25</td></tr>
+<tr><td>2026 期中 A3</td><td>Multi-select：frequent k-sequence 嘅 (k−1)-subsequences 一定 frequent，但 distinct 數目可以少過 k</td><td>7</td></tr>
+<tr><td>Quiz 2</td><td>3 條 MC：sequence vs itemset、containment</td><td>3</td></tr></table></div>
+
+<h3>題型出現次數</h3>
+<div class="tw"><table class="stack"><tr><th>題型</th><th>出現</th><th>去邊度學</th></tr>
+<tr><td>Largest itemset size ＋ longest sequence length</td><td>2022、2023、2024、2025、期中（5/5）</td><td><a href="#c1">概念 1</a>、<a href="#c5">5</a></td></tr>
+<tr><td>數 k-sequences／列 sub-sequences</td><td>2022、2023、2024、2025、期中（5/5）</td><td><a href="#c11">概念 11</a></td></tr>
+<tr><td>Transformation step（step 3）</td><td>2023、2024、2025、期中（4/5）</td><td><a href="#c6">概念 6</a></td></tr>
+<tr><td>列 frequent 2-sequences（min_sup 50%）</td><td>2022、2024、2025（3/5）</td><td><a href="#c3">概念 3</a>、<a href="#c7">7</a></td></tr>
+<tr><td>Rule 嘅 support／confidence（／interest）</td><td>2023、2024（2/5）</td><td><a href="#c10">概念 10</a></td></tr>
+<tr><td>Frequent 1-sequence 多過 1 個 item</td><td>2025</td><td><a href="#c5">概念 5</a></td></tr></table></div>
+
+<h3>答題步驟（任何一年都用到）</h3>
+<ol class="steps">
+<li><b>Sort phase</b>：將每個 customer 嘅 rows 按時間排好，寫成一條 sequence，例如 <code>R001: &lt;(Electric bus, Library, Fitness center) (Park, Community center)&gt;</code>。數清楚有幾多個 customer（N）。</li>
+<li><b>換 min_sup 做人數</b>：\(\lceil \text{min\_sup} \times N \rceil\)。例如 35% × 4 = 1.4 → 要 ≥ 2 個人；50% × 4 = 2 → ≥ 2 個人。</li>
+<li><b>Litemset phase</b>：逐個 item（同 item 組合）數有幾多個 <b>customer</b> 喺<b>同一個 transaction</b> 入面有齊佢。夠人數就係 frequent itemset，順序 map 做 1, 2, 3…</li>
+<li><b>Transformation</b>：每個 transaction 換做「佢包含嘅所有 frequent itemsets」（包括 subset），冇 frequent itemset 嘅 transaction 直接刪走。</li>
+<li><b>Sequence</b>：數 \(\langle A\ B\rangle\) 要 A 喺<b>較早</b>嘅 transaction、B 喺<b>較遲</b>嘅 transaction；<b>同一個 transaction 唔計</b>。</li>
+<li><b>Rule</b>：\(\text{conf}(S_f \Rightarrow S_l) = \text{support}(S)/\text{support}(S_f)\)，分母係<b>前半段</b>嘅 support。</li></ol>
+<div class="warn"><b>年年有人中伏</b><ul>
+<li>Support 用 <b>customer</b> 做分母（例如 4 個居民），唔係 transaction 數（例如 7 行）。</li>
+<li>「(Phuket, Tokyo)」括號 ＝ <b>同一時間</b>嘅 itemset；「Phuket → Tokyo」先係先後次序。</li>
+<li>Transaction 唔夠 k 個，k-sequence 數目就係 <b>0</b>（2025 e）。</li></ul></div>
+
+<h2 id="notes">二、筆記：由零講起</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>Non-sequential ARM（L2）問「<b>一齊</b>買咩」；sequential ARM（L3）問「<b>買完 A 之後</b>會買咩」。</li>
+<li>多咗<b>時間次序</b>，所以 data 要有 customer-id + transaction-time，而 support 用 customer 計。</li>
+<li>Apriori principle 照用：frequent sequence 嘅所有 sub-sequence 都一定 frequent。</li>
+<li>Candidate generation 同 Apriori 一樣係 join + prune，但要<b>保留次序</b>（\(\langle 1\,2\,4\,3\rangle\) 同 \(\langle 1\,2\,3\,4\rangle\) 係兩樣嘢）。</li></ul></div>
+
+<div class="concept" id="c1">
+<h3>1. Item、itemset、sequence：三個字分清楚</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Item 係一件嘢，itemset 係<b>同一時間</b>嘅一堆 item，sequence 係<b>按時間排</b>嘅一串 itemset。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Item</b>：例如 30、Library、Buy_S1。</li>
+<li><b>Itemset</b>：一個 transaction（同一時間）入面嘅 items，冇次序，用 () 或 {} 寫，例如 (40 70)。</li>
+<li><b>Sequence</b>：\(\langle s_1 s_2 \dots s_n\rangle\)，每個 \(s_i\) 係一個 <b>itemset</b>（唔係 item！），有先後次序。</li>
+<li><b>k-sequence</b>（sequence length ＝ k）＝ 有 <b>k 個 itemset</b>。\(\langle (30)(40\ 70)\rangle\) 係 2-sequence，雖然入面有 3 個 items。</li>
+<li><b>Itemset size</b> ＝ itemset 入面有幾多個 item。考試問「largest itemset size」同「longest sequence length」係兩個唔同嘅數。</li></ul>
+<span class="lab pic">圖解</span>
+<figure class="fig"><svg viewBox="0 0 360 200" role="img" aria-label="item itemset sequence">
+<rect class="hl" x="20" y="60" width="90" height="60" rx="8"/><text x="65" y="85" text-anchor="middle" class="b">(30)</text><text x="65" y="106" text-anchor="middle" class="small">itemset size 1</text>
+<rect class="hl" x="135" y="60" width="90" height="60" rx="8"/><text x="180" y="85" text-anchor="middle" class="b">(40 70)</text><text x="180" y="106" text-anchor="middle" class="small">itemset size 2</text>
+<rect class="hl" x="250" y="60" width="90" height="60" rx="8"/><text x="295" y="85" text-anchor="middle" class="b">(90)</text><text x="295" y="106" text-anchor="middle" class="small">itemset size 1</text>
+<line class="ln" x1="110" y1="90" x2="133" y2="90"/><line class="ln" x1="225" y1="90" x2="248" y2="90"/>
+<text x="180" y="40" text-anchor="middle" class="tacc">⟨ (30) (40 70) (90) ⟩ ＝ 3-sequence</text>
+<line class="ln" x1="20" y1="145" x2="340" y2="145"/><path class="ln" d="M332 140 L340 145 L332 150"/>
+<text x="180" y="168" text-anchor="middle" class="small">時間 →（transaction time 由早到遲）</text>
+<text x="180" y="190" text-anchor="middle" class="small">items 總數 4，但 sequence length ＝ 3（有 3 個 itemset）</text>
+</svg><figcaption>Sequence 嘅「長度」數 itemset，唔係數 item</figcaption></figure>
+<span class="lab eg">例子</span>
+<p>Quiz 2 Q2：\(\langle B\,F\,K\,C\rangle\) 入面 B、F、K、C 係 <b>itemsets</b>，所以總共可以有 5 個或以上 items（例如 K = (031, 087)）；但 {B F K C} 係一個 itemset，B、F、K、C 係 items，就啱啱好 4 個 items。</p>
+<span class="lab trap">易錯</span>
+<ul><li>「Sequence consists of itemsets <b>and their subsets</b>」係錯：sequence 只係包含嗰啲 itemsets，唔係自動包埋佢哋嘅 subsets（Quiz 2 Q2 C）。</li></ul>
+<details class="shot"><summary>📷 L3 slide 2：Mining Sequential Patterns</summary><figure><img src="img/L3/p2.jpg" loading="lazy" alt="L3 slide 2"><ul><li>三個例子：Disney+ 睇完 Avengers 再睇 Infinity War、Endgame；恒指 Up → Level → Up → Down；讀 Finance News → Headline → Entertainment。</li><li>共通點：有先後次序，所以唔係 L2 嗰種「一齊買」。</li><li>Objective：喺 customer transactions database D 搵晒 support ≥ user-specified minimum support 嘅 sequential patterns。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 3：What is sequential pattern mining about?</summary><figure><img src="img/L3/p3.jpg" loading="lazy" alt="L3 slide 3"><ul><li>計 frequent sequences（對比 non-sequential ARM 計 frequent itemsets）。</li><li>每個 transaction 有 customer-id、transaction-time、items；假設同一個 customer 唔會有兩個 transaction 喺同一時間。</li><li>Sequence 寫做 ⟨s1, s2, …, sn⟩，si 係第 i 個 itemset（紅字：not item!）。</li><li>例子：先買 Smart Phone &amp; Phone Case（同一個 itemset），再買 Smart Watch，再買 Balance Wheel and Drone。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c2">
+<h3>2. Customer sequence 同 support（用人計）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">每個 customer 嘅所有 transactions 按時間排成一條 customer sequence；support ＝ 有幾多<b>個 customer</b> 嘅 sequence 包含呢個 pattern ÷ customer 總數。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>每個 transaction 有三樣嘢：<b>customer-id、transaction-time、items</b>。</li>
+<li>假設：同一個 customer 唔會有兩個 transaction 喺<b>同一個 transaction-time</b>（slide 3），所以次序一定清楚。</li>
+<li>Support 嘅分母係 <b>customer 數目</b>，唔係 transaction 數目（slide 4 紅字：not transactions）。</li>
+<li>同一個 customer 包含幾多次都只計 <b>1 次</b>。</li></ul>
+<span class="lab why">點解要咁做</span>
+<p>我哋想知「有幾多<b>人</b>有呢個習慣」（買完 A 再買 B），唔係「呢個動作發生咗幾多次」。一個人買 100 次都只係一個人。</p>
+<span class="lab eg">例子（slide 4）</span>
+<p>5 個 customers，min_sup 25% → 要 ≥ 2 個人（\(\lceil 0.25\times5\rceil = 2\)）。\(\langle (30)(90)\rangle\)：customer 1（30 → 90）同 customer 4（30 → … → 90）都有 → support = 2/5 = 40% ✓。</p>
+<span class="lab trap">易錯</span>
+<ul><li>min_sup 換人數要<b>向上取整</b>：35% × 5 = 1.75 → 2 人；35% × 4 = 1.4 → 2 人。</li></ul>
+<details class="shot"><summary>📷 L3 slide 4：Sequential Pattern Mining: Overview</summary><figure><img src="img/L3/p4.jpg" loading="lazy" alt="L3 slide 4"><ul><li>左表 Transaction DB D（10 行），右表 sequential version：5 個 customer sequences，例如 customer 2 ＝ ⟨(10 20),(30),(40 60 70)⟩。</li><li>min_sup 25% 搵到 ⟨(30),(90)⟩ 同 ⟨(30),(40 70)⟩。</li><li>⟨(30),(90)⟩：customer 1、4 都係先買 30 後買 90 → 2 人 ≥ 25%。</li><li>紅字重點：support ＝ fraction of total customers（not transactions）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c3">
+<h3>3. Containment：點樣判斷一條 sequence 「包含」另一條</h3>
+<span class="lab one">一句講完</span>
+<p class="one">\(\langle a_1 \dots a_n\rangle\) 包含喺 \(\langle b_1 \dots b_m\rangle\)：可以搵到 \(i_1 &lt; i_2 &lt; \dots &lt; i_n\) 令 \(a_1 \subseteq b_{i_1},\ a_2 \subseteq b_{i_2}, \dots\)</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>每個 element（itemset）要係對方<b>某一個</b> itemset 嘅 <b>subset</b>。</li>
+<li>次序要保持（\(i_1 &lt; i_2 &lt; \dots\)），中間可以<b>跳過</b>其他 transactions。</li>
+<li>兩個 element 唔可以塞入<b>同一個</b> transaction：\(\langle (3)(5)\rangle\) 唔包含喺 \(\langle (3\ 5)\rangle\)。</li></ul>
+<span class="lab pic">圖解（slide 11 例子）</span>
+<figure class="fig"><svg viewBox="0 0 360 190" role="img" aria-label="containment">
+<text x="10" y="30" class="b">⟨(3) (4 5) (8)⟩</text>
+<rect class="ac" x="120" y="12" width="40" height="28" rx="5"/><text x="140" y="31" text-anchor="middle">(3)</text>
+<rect class="ac" x="190" y="12" width="56" height="28" rx="5"/><text x="218" y="31" text-anchor="middle">(4 5)</text>
+<rect class="ac" x="280" y="12" width="40" height="28" rx="5"/><text x="300" y="31" text-anchor="middle">(8)</text>
+<rect class="bx" x="10" y="110" width="44" height="30" rx="5"/><text x="32" y="130" text-anchor="middle">(7)</text>
+<rect class="hl" x="64" y="110" width="58" height="30" rx="5"/><text x="93" y="130" text-anchor="middle">(3 8)</text>
+<rect class="bx" x="132" y="110" width="44" height="30" rx="5"/><text x="154" y="130" text-anchor="middle">(9)</text>
+<rect class="hl" x="186" y="110" width="82" height="30" rx="5"/><text x="227" y="130" text-anchor="middle">(4 5 6)</text>
+<rect class="hl" x="278" y="110" width="44" height="30" rx="5"/><text x="300" y="130" text-anchor="middle">(8)</text>
+<line class="ln" x1="140" y1="40" x2="96" y2="108"/><line class="ln" x1="218" y1="40" x2="227" y2="108"/><line class="ln" x1="300" y1="40" x2="300" y2="108"/>
+<text x="180" y="168" text-anchor="middle" class="small">(3)⊆(3 8)，(4 5)⊆(4 5 6)，(8)⊆(8)，次序 2 &lt; 4 &lt; 5 → Yes</text>
+<text x="180" y="186" text-anchor="middle" class="small">(7)、(9) 被跳過係 OK 嘅</text>
+</svg><figcaption>上面每個 element 搵一個<b>較後</b>嘅 transaction 包住佢</figcaption></figure>
+<span class="lab eg">例子（Quiz 2 Q3）</span>
+<ul><li>\(\langle B\,C\,K\rangle\) 唔包含喺 \(\langle B\,F\,K\,C\rangle\)：C 喺 K 後面，次序錯 ✗。</li>
+<li>\(\langle B\rangle\)、\(\langle F\,C\rangle\) 都包含喺 \(\langle B\,F\,K\,C\rangle\) ✓ → 所以佢哋一定 frequent（Apriori principle）。</li></ul>
+<span class="lab trap">易錯</span>
+<ul><li>2024 e：0002 喺同一個時段去 Phuket、Tokyo、Seoul，<b>唔支持</b> \(\langle(\text{Phuket, Tokyo})(\text{Seoul})\rangle\)，因為 Seoul 要喺<b>之後</b>嘅 transaction。</li></ul>
+<details class="shot"><summary>📷 L3 slide 11：Essential Definitions for Phase 5: Maximal Phase</summary><figure><img src="img/L3/p11.jpg" loading="lazy" alt="L3 slide 11"><ul><li>Definition 1（containment）：⟨a1…an⟩ contained in ⟨b1…bm⟩ 如果有 i1 &lt; i2 &lt; … &lt; in 令 a1 ⊆ b_i1 … an ⊆ b_in。</li><li>⟨(3),(4 5),(8)⟩ in ⟨(7),(3 8),(9),(4 5 6),(8)⟩ → Yes；⟨(3),(5)⟩ in ⟨(3 5)⟩ → No。</li><li>Star Wars 例子：先租 (3) 再租 (5) 同一次過租 (3 5) 意思唔同。</li><li>Definition 2：s 唔被任何其他 sequence 包含 → maximal。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c4">
+<h3>4. 五個 step 一覽</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Sort → Litemset → Transformation → Sequence → Maximal：前三步準備 data，第四步搵 frequent sequences，第五步（optional）只留最長嗰啲。</p>
+<span class="lab pic">流程圖</span>
+<figure class="fig"><svg viewBox="0 0 360 380" role="img" aria-label="five steps">
+<g>
+<rect class="bl" x="40" y="10" width="280" height="52" rx="10"/><text x="180" y="32" text-anchor="middle" class="b">1. Sort phase</text><text x="180" y="51" text-anchor="middle" class="small">customer-id（major key）+ time（minor key）排好</text>
+<rect class="hl" x="40" y="82" width="280" height="52" rx="10"/><text x="180" y="104" text-anchor="middle" class="b">2. Litemset phase</text><text x="180" y="123" text-anchor="middle" class="small">Apriori 搵 frequent itemsets（support 用人計）→ map 做 1,2,3…</text>
+<rect class="hl" x="40" y="154" width="280" height="52" rx="10"/><text x="180" y="176" text-anchor="middle" class="b">3. Transformation phase</text><text x="180" y="195" text-anchor="middle" class="small">每個 transaction → 佢包含嘅 frequent itemsets 嘅 ID</text>
+<rect class="ac" x="40" y="226" width="280" height="52" rx="10"/><text x="180" y="248" text-anchor="middle" class="b">4. Sequence phase</text><text x="180" y="267" text-anchor="middle" class="small">AprioriAll：L1 → C2 → L2 → C3 → … 搵 frequent sequences</text>
+<rect class="gy" x="40" y="298" width="280" height="52" rx="10"/><text x="180" y="320" text-anchor="middle" class="b">5. Maximal phase（optional）</text><text x="180" y="339" text-anchor="middle" class="small">刪走被其他 frequent sequence 包含嘅 sequence</text>
+<g class="ln"><line x1="180" y1="62" x2="180" y2="80"/><line x1="180" y1="134" x2="180" y2="152"/><line x1="180" y1="206" x2="180" y2="224"/><line x1="180" y1="278" x2="180" y2="296"/></g>
+<text x="180" y="372" text-anchor="middle" class="small">考試最常考 step 2（itemset size）、3（transformation）、4（frequent sequences）</text>
+</g></svg><figcaption>Sequential pattern mining 五個 step（L3 slide 5）</figcaption></figure>
+<span class="lab trap">易錯</span>
+<ul><li>Step 2 嘅 frequent itemset 係<b>同一個 transaction 入面</b>嘅組合；step 4 先講先後次序。</li>
+<li>Step 5 係 <b>optional</b>；「step 3」一定係 transformation。</li></ul>
+<details class="shot"><summary>📷 L3 slide 5：Sequential Association Rule Mining Steps</summary><figure><img src="img/L3/p5.jpg" loading="lazy" alt="L3 slide 5"><ul><li>1 Sort：customer-id 做 major key、transaction-time 做 minor key。</li><li>2 Frequent itemset：用 Apriori 搵 large itemsets L；3 Transformation：⟨s1…sn⟩ ⇒ ⟨l1, l3, …, ln⟩。</li><li>4 Sequence：AprioriAll（AprioriSome、DynamicSome 唔使識）；5 Maximal（optional）：由最長 k 開始刪走 sub-sequences。</li><li>考試「step 3」＝ Transformation phase。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c5">
+<h3>5. Step 1–2：Sort phase 同 Litemset phase</h3>
+<span class="lab one">一句講完</span>
+<p class="one">先將 data 排成 customer sequences，再用 Apriori 搵 frequent itemsets（large itemsets，litemsets），support 用「有幾多個 customer 嘅<b>某一個</b> transaction 包含佢」計。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>Litemset ＝ <b>frequent 1-sequence</b>：\(\langle (40\ 70)\rangle\) 都係一個 1-sequence（得 1 個 itemset）。</li>
+<li>每個 litemset map 做一個整數 ID，方便之後當一個符號處理。</li>
+<li><b>Largest itemset size</b>（min_sup 好細但 &gt; 0）＝ 最大嗰個 transaction 嘅 item 數，因為任何出現過一次嘅 itemset 都 frequent。</li>
+<li><b>Longest sequence length</b> ＝ transaction 最多嗰個 customer 有幾多個 transaction（有重複 item 都照計，期中 B2b 答 6）。</li></ul>
+<span class="lab eg">例子（slide 6，min_sup 25% → ≥ 2 人）</span>
+<div class="tw"><table><tr><th>Litemset</th><th>邊個有</th><th>Mapped to</th></tr>
+<tr><td>(30)</td><td>1, 4</td><td>1</td></tr><tr><td>(40)</td><td>2, 4</td><td>2</td></tr>
+<tr><td>(70)</td><td>2, 3, 4</td><td>3</td></tr><tr><td>(40 70)</td><td>2, 4</td><td>4</td></tr><tr><td>(90)</td><td>1, 5</td><td>5</td></tr></table></div>
+<p>(10 20) 只得 customer 2 → 唔 frequent；(30 50 70) 只得 customer 3 → 唔 frequent。</p>
+<span class="lab trap">易錯</span>
+<ul><li>2025 c 問「frequent 1-sequence with more than 1 items」，答一個 <b>multi-item litemset</b>，例如 \(\langle(\text{Electric bus, Library})\rangle\)，唔係 2-sequence。</li></ul>
+</div>
+
+<div class="concept" id="c6">
+<h3>6. Step 3：Transformation phase</h3>
+<span class="lab one">一句講完</span>
+<p class="one">每個 transaction 換成「佢包含嘅<b>所有</b> frequent itemsets」（用 ID 寫）；一個 frequent itemset 都冇嘅 transaction 直接刪走。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>要列埋 <b>subset</b>：(40 60 70) 包含 (40)、(70)、(40 70) 三個 litemsets → {2, 3, 4}。</li>
+<li>Infrequent 嘅 item 消失（60 唔 frequent）。</li>
+<li>變完之後每個 transaction 係一個「litemset 集合」，例如 \(\langle\{1\}\{2,3,4\}\rangle\)。</li>
+<li>目的：之後 step 4 只需要處理 ID，唔使再理 item，數 containment 好快。</li></ul>
+<span class="lab pic">圖解（slide 6 customer 2）</span>
+<figure class="fig"><svg viewBox="0 0 360 230" role="img" aria-label="transformation">
+<text x="180" y="20" text-anchor="middle" class="b">Customer 2 ＝ ⟨(10 20) (30) (40 60 70)⟩</text>
+<rect class="gy" x="10" y="40" width="100" height="34" rx="6"/><text x="60" y="62" text-anchor="middle">(10 20)</text>
+<rect class="bx" x="130" y="40" width="80" height="34" rx="6"/><text x="170" y="62" text-anchor="middle">(30)</text>
+<rect class="bx" x="230" y="40" width="120" height="34" rx="6"/><text x="290" y="62" text-anchor="middle">(40 60 70)</text>
+<g class="ln"><line x1="60" y1="74" x2="60" y2="104"/><line x1="170" y1="74" x2="170" y2="104"/><line x1="290" y1="74" x2="290" y2="104"/></g>
+<text x="60" y="124" text-anchor="middle" class="tbad">刪走</text><text x="60" y="142" text-anchor="middle" class="small">冇 frequent itemset</text>
+<rect class="hl" x="130" y="106" width="80" height="34" rx="6"/><text x="170" y="128" text-anchor="middle">{(30)}</text>
+<rect class="hl" x="214" y="106" width="144" height="34" rx="6"/><text x="286" y="128" text-anchor="middle" font-size="13">{(40),(70),(40 70)}</text>
+<g class="ln"><line x1="170" y1="140" x2="170" y2="168"/><line x1="290" y1="140" x2="290" y2="168"/></g>
+<rect class="ac" x="130" y="170" width="80" height="34" rx="6"/><text x="170" y="192" text-anchor="middle" class="b">{1}</text>
+<rect class="ac" x="240" y="170" width="100" height="34" rx="6"/><text x="290" y="192" text-anchor="middle" class="b">{2,3,4}</text>
+<text x="180" y="224" text-anchor="middle" class="small">結果 ⟨{1} {2,3,4}⟩；60 唔 frequent 所以消失</text>
+</svg><figcaption>Transformation：item → 所有包含嘅 frequent itemsets → ID</figcaption></figure>
+<span class="lab eg">例子（2025 g，R004，min_sup 50%）</span>
+<p>(Library, Park) → {(Library), (Park)}：(Library, Park) 本身只得 R004 一個人有，唔 frequent，所以唔列。<br>(Electric bus, Park, Library, Pool) → {(Electric bus), (Library), (Park), (Electric bus, Library)}：Pool 唔 frequent。</p>
+<span class="lab trap">易錯</span>
+<ul><li>淨係寫 single items、漏咗 multi-item litemset（例如 (Electric bus, Library)）會扣分。</li>
+<li>如果所有 litemsets 都係 single item（例如 2023、期中），就逐個 item 換 ID，infrequent 嘅刪走：\(\langle\{\text{WD}\}\{\text{ST}\}\{\text{BA}\}\dots\rangle \to \langle\{2\}\{3\}\dots\rangle\)。</li></ul>
+<details class="shot"><summary>📷 L3 slide 6：An Example（step 1–3）</summary><figure><img src="img/L3/p6.jpg" loading="lazy" alt="L3 slide 6"><ul><li>Step 1：D' ＝ 5 條 customer sequences。Step 2（min_sup 25%）：(30)(40)(70)(40 70)(90) map 做 1–5；support 用 customer 計（† 註）。</li><li>Step 3：customer 2 嘅 (40 60 70) 變 {(40),(70),(40 70)} → {2,3,4}；(10 20) 冇 large itemset 所以消失。</li><li>Customer 4 ⟨(30),(40 70),(90)⟩ → ⟨{1}{2,3,4}{5}⟩；customer 3 ⟨(30 50 70)⟩ → ⟨{1,3}⟩。</li><li>考試 transformation 就係抄呢個表嘅格式。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c7">
+<h3>7. Step 4：Sequence phase（AprioriAll）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">好似 Apriori 咁一層一層做：由 \(L_{k-1}\) 砌 candidates \(C_k\)，掃一次 customer sequences 數 support，留低夠 min_sup 嘅變 \(L_k\)，直到冇嘢為止。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>\(L_1\) ＝ frequent 1-sequences（即 step 2 嘅 litemsets）。</li>
+<li>每一層：<b>generate candidates → scan 數 → filter</b>。</li>
+<li>數 support 用 containment（<a href="#c3">概念 3</a>），每個 customer 最多計 1 次。</li>
+<li>AprioriAll 會數晒<b>所有</b> frequent sequences（包括非 maximal 嘅），之後 step 5 先刪。</li></ul>
+<span class="lab pic">圖解（slide 8，min_sup 40% → ≥ 2 人）</span>
+<figure class="fig"><svg viewBox="0 0 360 260" role="img" aria-label="level-wise">
+<rect class="hl" x="10" y="20" width="70" height="110" rx="8"/><text x="45" y="40" text-anchor="middle" class="b">L1</text>
+<text x="45" y="60" text-anchor="middle" class="small">⟨1⟩ 4</text><text x="45" y="76" text-anchor="middle" class="small">⟨2⟩ 2</text><text x="45" y="92" text-anchor="middle" class="small">⟨3⟩ 4</text><text x="45" y="108" text-anchor="middle" class="small">⟨4⟩ 4</text><text x="45" y="124" text-anchor="middle" class="small">⟨5⟩ 4</text>
+<rect class="hl" x="100" y="20" width="70" height="170" rx="8"/><text x="135" y="40" text-anchor="middle" class="b">L2</text>
+<text x="135" y="60" text-anchor="middle" class="small">⟨1 2⟩ 2</text><text x="135" y="76" text-anchor="middle" class="small">⟨1 3⟩ 4</text><text x="135" y="92" text-anchor="middle" class="small">⟨1 4⟩ 3</text><text x="135" y="108" text-anchor="middle" class="small">⟨1 5⟩ 2</text><text x="135" y="124" text-anchor="middle" class="small">⟨2 3⟩ 2</text><text x="135" y="140" text-anchor="middle" class="small">⟨2 4⟩ 2</text><text x="135" y="156" text-anchor="middle" class="small">⟨3 4⟩ 3</text><text x="135" y="172" text-anchor="middle" class="small">⟨3 5⟩ ⟨4 5⟩ 2</text>
+<rect class="hl" x="190" y="20" width="76" height="110" rx="8"/><text x="228" y="40" text-anchor="middle" class="b">L3</text>
+<text x="228" y="60" text-anchor="middle" class="small">⟨1 2 3⟩ 2</text><text x="228" y="76" text-anchor="middle" class="small">⟨1 2 4⟩ 2</text><text x="228" y="92" text-anchor="middle" class="small">⟨1 3 4⟩ 3</text><text x="228" y="108" text-anchor="middle" class="small">⟨1 3 5⟩ 2</text><text x="228" y="124" text-anchor="middle" class="small">⟨2 3 4⟩ 2</text>
+<rect class="ac" x="282" y="20" width="72" height="50" rx="8"/><text x="318" y="40" text-anchor="middle" class="b">L4</text><text x="318" y="60" text-anchor="middle" class="small">⟨1 2 3 4⟩ 2</text>
+<g class="ln"><line x1="80" y1="75" x2="98" y2="75"/><line x1="170" y1="75" x2="188" y2="75"/><line x1="266" y1="45" x2="280" y2="45"/></g>
+<text x="180" y="215" text-anchor="middle" class="small">每個箭咀 ＝ join + prune 出 candidates → 掃 DB 數 → 留低 ≥ 2</text>
+<text x="180" y="240" text-anchor="middle" class="tacc">Maximal：⟨1 2 3 4⟩、⟨1 3 5⟩、⟨4 5⟩</text>
+</svg><figcaption>AprioriAll 一層一層做；最後 maximal phase 只留冇被包含嘅</figcaption></figure>
+<span class="lab trap">易錯</span>
+<ul><li>slide 8 嘅 customer sequences 同 slide 6 唔同（slide 寫明 different from that on slide 6），唔好撈埋。</li></ul>
+<details class="shot"><summary>📷 L3 slide 7：AprioriAll Algorithm</summary><figure><img src="img/L3/p7.jpg" loading="lazy" alt="L3 slide 7"><ul><li>L1 ＝ frequent 1-itemsets（即 litemsets）；k 由 2 開始。</li><li>每一輪：Ck 由 L(k−1) 產生 → 逐個 customer sequence c 數 Ck 入面被 c 包含嘅 candidates → 留低 ≥ min_sup 嘅做 Lk。</li><li>L(k−1) 空咗就停，return 所有 Lk 嘅聯集 F。</li><li>同 L2 Apriori 結構一樣，分別在於數嘅係 sequence containment。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 8：An example for step 4: Sequence Phase</summary><figure><img src="img/L3/p8.jpg" loading="lazy" alt="L3 slide 8"><ul><li>5 條已 transform 嘅 customer sequences（同 slide 6 唔同），min_sup 40% → ≥ 2 人。</li><li>L1 → L2（9 個）→ L3（5 個）→ C4 before pruning 4 個 → L4 只有 ⟨1 2 3 4⟩（support 2）。</li><li>C4 嘅 ⟨1 2 4 3⟩、⟨1 3 4 5⟩、⟨1 3 5 4⟩ 被 prune 或者唔夠 support。</li><li>黃框：maximal sequences ＝ {⟨1 2 3 4⟩, ⟨1 3 5⟩, ⟨4 5⟩}。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c8">
+<h3>8. Candidate generation：join + prune（要理次序）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">兩條 \((k-1)\)-sequence 頭 \(k-2\) 個一樣就 join，兩個次序都要砌；之後如果任何一條 \((k-1)\)-subsequence 唔喺 \(L_{k-1}\) 就 prune 走。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Self-join</b>：p 同 q 頭 \(k-2\) 個 element 一樣 → 新 candidate ＝ p + q 嘅最後一個。因為 p、q 都會輪流做 p，所以 \(\langle a b c\rangle\) + \(\langle a b d\rangle\) 會出 \(\langle a b c d\rangle\) <b>同</b> \(\langle a b d c\rangle\)。</li>
+<li><b>Pruning</b>：candidate 嘅每一條 \((k-1)\)-subsequence 都要喺 \(L_{k-1}\)，否則刪（Apriori principle：frequent sequence 嘅 sub-sequence 一定 frequent）。</li>
+<li>Prune 唔使掃 DB；掃 DB 係之後數 support 先做。</li></ul>
+<span class="lab eg">例子（slide 10）</span>
+<p>\(L_3 = \{abc, abd, acd, ace, bcd\}\)：join 出 abcd、abdc、acde、aced；abdc 因為 adc／bdc 唔喺 \(L_3\) 被刪，acde 因為 ade／cde，aced 因為 aed／ced → \(C_4 = \{abcd\}\)。</p>
+<span class="lab trap">易錯（期中 A3）</span>
+<ul><li>Frequent k-sequence 有 k 條 <b>位置上</b>嘅 \((k-1)\)-subsequences，全部 frequent；但如果有重複 element，<b>distinct</b> 嘅數目可以少過 k。\(\langle A B A B A\rangle\) 刪一個位得 BABA、AABA、ABBA、ABAA、ABAB → 5 個 distinct；\(\langle A A A\rangle\) 就只得 \(\langle A A\rangle\) 1 個。</li></ul>
+<details class="shot"><summary>📷 L3 slide 9：How to generate candidate sequences?</summary><figure><img src="img/L3/p9.jpg" loading="lazy" alt="L3 slide 9"><ul><li>同 non-sequential 差唔多，但紅字提醒：be mindful of the order!</li><li>Step 1 self-join：p、q 頭 k−2 個 itemset 一樣，就砌 p 嘅全部 ＋ q 嘅最後一個。</li><li>Step 2 pruning：c 嘅任何一條 (k−1)-subsequence 唔喺 L(k−1) 就由 Ck 刪走。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 10：Example of Generating Candidates</summary><figure><img src="img/L3/p10.jpg" loading="lazy" alt="L3 slide 10"><ul><li>L3 ＝ {abc, abd, acd, ace, bcd}。</li><li>Join：abc + abd → abcd、abdc；acd + ace → acde、aced（橙色係「掉轉次序」嗰個）。</li><li>Prune：abdc（adc/bdc 唔喺 L3）、acde（ade/cde）、aced（aed/ced）全部刪 → C4 ＝ {abcd}。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c9">
+<h3>9. Step 5：Maximal phase（optional）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">一條 frequent sequence 如果唔被任何其他 frequent sequence 包含，佢就係 maximal；maximal phase 刪走晒非 maximal 嘅。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>做法：由最長 \(k=n\) 開始，每條 k-sequence 將佢所有 sub-sequences 由結果集 S 刪走，k 一路減。</li>
+<li>點解 optional：如果你要所有 frequent sequences 去砌 rules（概念 10），就唔好刪。</li>
+<li>slide 8 例子 maximal ＝ {⟨1 2 3 4⟩, ⟨1 3 5⟩, ⟨4 5⟩}。</li></ul>
+<span class="lab eg">例子</span>
+<p>\(\langle (3)(5)\rangle\) 唔包含喺 \(\langle (3\ 5)\rangle\)：前者係「先租 Star Wars 再租 Empire」，後者係「一齊租」，意思唔同，所以兩者都可以係 maximal。</p>
+</div>
+
+<div class="concept" id="c10">
+<h3>10. Sequential association rules：support、confidence、interest</h3>
+<span class="lab one">一句講完</span>
+<p class="one">將一條 frequent sequence S 喺某個位置切開做前半 \(S_f\) 同後半 \(S_l\)，rule \(S_f \Rightarrow S_l\) 嘅 confidence ＝ support(S) ÷ support(\(S_f\))。</p>
+<span class="lab">一分鐘重點</span>
+$$\text{support}(S_f \Rightarrow S_l) = \text{support}(S),\qquad \text{conf}(S_f \Rightarrow S_l) = \frac{\text{support}(S)}{\text{support}(S_f)}$$
+$$\text{interest (lift)} = \frac{\text{support}(S)}{\text{support}(S_f)\times \text{support}(S_l)} = \frac{\text{conf}}{\text{support}(S_l)}$$
+<ul><li>只可以喺<b>次序上</b>切：\(\langle 1 2 3 4\rangle\) → 1 ⇒ 2 3 4、1 2 ⇒ 3 4、1 2 3 ⇒ 4，總共 \(k-1\) 條。</li>
+<li>1 3 ⇒ 2 4、1 2 4 ⇒ 3 <b>唔可以</b>，因為次序打亂咗（slide 12）。</li>
+<li>Interest &gt; 1：正相關；&lt; 1：負相關；= 1：獨立（同 L2 一樣）。</li></ul>
+<span class="lab pic">圖解</span>
+<figure class="fig"><svg viewBox="0 0 360 170" role="img" aria-label="rule cuts">
+<rect class="hl" x="40" y="20" width="60" height="36" rx="6"/><text x="70" y="44" text-anchor="middle" class="b">1</text>
+<rect class="hl" x="110" y="20" width="60" height="36" rx="6"/><text x="140" y="44" text-anchor="middle" class="b">2</text>
+<rect class="hl" x="180" y="20" width="60" height="36" rx="6"/><text x="210" y="44" text-anchor="middle" class="b">3</text>
+<rect class="hl" x="250" y="20" width="60" height="36" rx="6"/><text x="280" y="44" text-anchor="middle" class="b">4</text>
+<g stroke="#BF4A14" stroke-width="2.5" stroke-dasharray="4 3"><line x1="105" y1="10" x2="105" y2="66"/><line x1="175" y1="10" x2="175" y2="66"/><line x1="245" y1="10" x2="245" y2="66"/></g>
+<text x="180" y="92" text-anchor="middle" class="tok">✓ 1 ⇒ 2 3 4　✓ 1 2 ⇒ 3 4　✓ 1 2 3 ⇒ 4</text>
+<text x="180" y="120" text-anchor="middle" class="tbad">✗ 1 3 ⇒ 2 4　✗ 1 2 4 ⇒ 3</text>
+<text x="180" y="148" text-anchor="middle" class="small">只可以喺虛線位切（保持時間次序），k-sequence 得 k−1 條 rules</text>
+</svg><figcaption>Sequential rule 只可以「一刀切」</figcaption></figure>
+<span class="lab eg">例子（2023 d）</span>
+<p>Beijing Osaka ⇒ Hamburg：support(⟨B O H⟩) = 2/5，support(⟨B O⟩) = 3/5 → conf = 66.7%；support(⟨H⟩) = 3/5 → interest = 0.4 / (0.6 × 0.6) = 1.11。</p>
+<span class="lab trap">易錯</span>
+<ul><li>分母用 \(S_f\)（前半段）嘅 support，唔係 \(S_l\)。</li>
+<li>Non-sequential rule 由 k-itemset 有 \(2^k-2\) 條候選；sequential rule 由 k-sequence 只有 \(k-1\) 條。</li></ul>
+<details class="shot"><summary>📷 L3 slide 12：Forming the Sequential Association Rules</summary><figure><img src="img/L3/p12.jpg" loading="lazy" alt="L3 slide 12"><ul><li>用 min_conf 判斷 rule 夠唔夠 strong。</li><li>每條 frequent sequence S 分成兩段 Sf、Sl，rule R：Sf ⇒ Sl；conf ＝ support(S)/support(Sf)。</li><li>⟨1 2 3 4⟩ 只可以砌 1 ⇒ 2 3 4、1 2 ⇒ 3 4、1 2 3 ⇒ 4。</li><li>1 3 ⇒ 2 4、1 2 4 ⇒ 3 唔得：temporal order 被打亂。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c11">
+<h3>11. 數 sub-sequences／k-sequences（考試技巧）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">揀 k 個 transaction（保持次序），每個 transaction 揀一個 non-empty subset 做 element；全部 single item 就係 \(\binom{n}{k}\) 減重複。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>一個有 \(|t|\) 個 items 嘅 transaction 有 \(2^{|t|}-1\) 個 non-empty subsets。</li>
+<li>k-sequences 數目 ＝ \(\sum_{\text{揀 } k \text{ 個 transactions}} \prod (2^{|t_i|}-1)\)。</li>
+<li>Customer 只有 n 個 transaction 而 \(k&gt;n\) → <b>0</b>。</li>
+<li>每個 transaction 得 1 個 item（2023、期中）→ 每個長度有 \(\binom{n}{k}\) 個位置組合，有重複 item 就要減走重複嘅。</li></ul>
+<span class="lab pic">決策圖</span>
+<figure class="fig"><svg viewBox="0 0 360 300" role="img" aria-label="counting decision">
+<rect class="bl" x="70" y="8" width="220" height="40" rx="8"/><text x="180" y="33" text-anchor="middle" class="b">Customer 有幾多個 transaction（n）？</text>
+<line class="ln" x1="120" y1="48" x2="70" y2="80"/><line class="ln" x1="240" y1="48" x2="290" y2="80"/>
+<rect class="gy" x="10" y="80" width="130" height="44" rx="8"/><text x="75" y="100" text-anchor="middle">n &lt; k</text><text x="75" y="117" text-anchor="middle" class="tbad">答 0</text>
+<rect class="bx" x="200" y="80" width="150" height="44" rx="8"/><text x="275" y="100" text-anchor="middle">n ≥ k</text><text x="275" y="117" text-anchor="middle" class="small">每格得 1 個 item？</text>
+<line class="ln" x1="240" y1="124" x2="150" y2="160"/><line class="ln" x1="310" y1="124" x2="310" y2="160"/>
+<rect class="hl" x="20" y="160" width="200" height="74" rx="8"/><text x="120" y="182" text-anchor="middle" class="b">係：C(n, k)</text><text x="120" y="202" text-anchor="middle" class="small">再減走重複（同一個 item</text><text x="120" y="220" text-anchor="middle" class="small">出現多過一次嗰啲）</text>
+<rect class="ac" x="232" y="160" width="122" height="74" rx="8"/><text x="293" y="182" text-anchor="middle" class="b">唔係：</text><text x="293" y="202" text-anchor="middle" class="small">每組 k 個 transaction</text><text x="293" y="220" text-anchor="middle" class="small">∏(2^|t| − 1) 再加埋</text>
+<text x="180" y="262" text-anchor="middle" class="small">2025 f：R001 (3 items)(2 items) → 7 × 3 = 21</text>
+<text x="180" y="284" text-anchor="middle" class="small">2022 iii／2024 c：(2)(1)(2)(2) → 3 × 1 × 3 × 3 = 27</text>
+</svg><figcaption>數 k-sequences 嘅決策圖</figcaption></figure>
+<span class="lab eg">例子（期中 B2a，30002 ＝ PY → WD → BA → PY → ML）</span>
+<div class="tw"><table><tr><th>長度</th><th>C(5,k)</th><th>Distinct</th><th>點解少咗</th></tr>
+<tr><td>1</td><td>5</td><td>4</td><td>PY 出現兩次</td></tr><tr><td>2</td><td>10</td><td>9</td><td>⟨PY ML⟩ 出現兩次（位置 1-5 同 4-5）；⟨PY PY⟩ 照計</td></tr>
+<tr><td>3</td><td>10</td><td>10</td><td>冇重複</td></tr><tr><td>4</td><td>5</td><td>5</td><td>冇重複</td></tr><tr><td>5</td><td>1</td><td>1</td><td>—</td></tr></table></div>
+<span class="lab trap">易錯</span>
+<ul><li>「k-sequence」嘅 k 係 itemset 數，唔係 item 數。</li>
+<li>Multi-item transaction 唔好用 \(\binom{n}{k}\)，要乘 \(2^{|t|}-1\)。</li></ul>
+</div>
+
+<div class="concept" id="c12">
+<h3>12. Re-occurrence：同一個 itemset 可以再出現（T2）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Tutorial T2 改 AprioriAll，容許 \(\langle 1\,2\,3\,2\rangle\) 呢類「買完 A、B 又再買 A」嘅 sequence：candidate 要包埋重複 element（例如 \(\langle 2\,2\rangle\)）。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>Join 時唔好排除自己同自己：\(\langle 2\rangle\) + \(\langle 2\rangle\) → \(\langle 2\,2\rangle\)。</li>
+<li>數 containment 時，兩個 2 要喺<b>兩個唔同</b>嘅 transaction。</li>
+<li>T2 結果：frequent 4-sequence 只有 \(\langle 1\,2\,3\,2\rangle\)（support 2），rules：12 ⇒ 32、123 ⇒ 2 conf 66.7% 係 strong；1 ⇒ 232 conf 40% 唔係。</li>
+<li>考試 sub-sequence 題（2023 a、期中 B2a）一律當重複 element 係有效，例如 \(\langle O\,O\rangle\)、\(\langle PY\,PY\rangle\)。</li></ul>
+</div>
+
+<div class="concept" id="c13">
+<h3>13. 延伸：Multi-level、multi-dimensional、quantitative、spatial ARM</h3>
+<span class="lab one">一句講完</span>
+<p class="one">L3 下半部講 ARM 嘅變種：item 有層次（milk → 2% milk）、有多過一個 predicate（age、occupation）、有數值（age 34–35）、有空間關係（close_to）。Section A MC 可能問概念。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Multi-level／generalized</b>：低層 item support 較低；GAR 做法：每個 transaction 加晒 item 嘅 ancestors（extended transaction）再跑 Apriori。</li>
+<li><b>Redundant rule</b>：子 rule 嘅 support／confidence 同由 ancestor rule 估出嚟嘅差唔多。</li>
+<li><b>Uniform support</b>：每層同一個 min_sup（高咗漏低層、低咗太多高層 rules）；<b>reduced support</b>：低層用較低 min_sup。</li>
+<li><b>Multi-dimensional</b>：inter-dimension（冇重複 predicate）vs hybrid-dimension（有重複 predicate，例如 buys 出現兩次）。</li>
+<li><b>Quantitative</b>：數值 attribute 用 static／dynamic discretization 或 clustering 分組。</li>
+<li><b>Spatial</b>：predicate 可以係 topological（intersects）、orientation（left_of）、distance（close_to）。</li></ul>
+<details class="shot"><summary>📷 L3 slide 14：Multiple-Level/Generalized Association Rules</summary><figure><img src="img/L3/p14.jpg" loading="lazy" alt="L3 slide 14"><ul><li>Items 有 hierarchy：Food → milk／bread → skim／2% → Fraser／Sunset。</li><li>低層 item 嘅 support 通常較低。</li><li>唔同層次嘅 rule 都有用，例如 2% milk → wheat bread、2% milk → bread。</li><li>兩種方法：multilevel association rules、generalized association rules（GAR）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 15：Redundancy Problem</summary><figure><img src="img/L3/p15.jpg" loading="lazy" alt="L3 slide 15"><ul><li>milk ⇒ wheat bread [8%, 70%] 係 2% milk ⇒ wheat bread [2%, 72%] 嘅 ancestor。</li><li>第二條 rule 係 redundant：佢嘅 support／confidence 同由 ancestor 估出嚟嘅「expected」值差唔多。</li><li>即係低層 rule 冇提供新資訊。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 16：Mining Generalized Association Rules - Algorithm Basic</summary><figure><img src="img/L3/p16.jpg" loading="lazy" alt="L3 slide 16"><ul><li>做法：將每個 transaction 加晒 item 嘅 ancestors，變成 extended transaction T'，再跑 Apriori。</li><li>例子 hierarchy：Clothes → Outerwear（Jackets、Ski Pants）、Shirts；Footwear → Shoes、Hiking Boots。</li><li>右表：6 個原始 transactions（Shirt、Jacket + Hiking Boots…）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 17：Algorithm Basic（例子結果）</summary><figure><img src="img/L3/p17.jpg" loading="lazy" alt="L3 slide 17"><ul><li>Extended transactions：例如 200 ＝ Jacket, (Outerwear, Clothes), Hiking Boots, (Footwear)。</li><li>min_sup 30%、min_conf 60%：frequent itemsets 包括 {Outerwear, Hiking Boots}、{Clothes, Footwear} 等。</li><li>Rules：{Hiking Boots} ⇒ {Outerwear} conf 100%；{Outerwear} ⇒ {Footwear} conf 66%。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 18：Uniform Support vs Reduced Support</summary><figure><img src="img/L3/p18.jpg" loading="lazy" alt="L3 slide 18"><ul><li>Uniform：每層同一個 min_sup；好處係只得一個 threshold，ancestor 唔夠 support 嘅 item 唔使理。</li><li>壞處：threshold 太高 → 漏低層 associations；太低 → 高層 associations 太多。</li><li>Reduced：低層用較低 min_sup，策略好多，視乎應用。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 19：Uniform Support（例子）</summary><figure><img src="img/L3/p19.jpg" loading="lazy" alt="L3 slide 19"><ul><li>Level 1、Level 2 都係 min_sup 5%。</li><li>Milk 10% ✓、2% Milk 6% ✓，Skim Milk 4% 被過濾（紅色虛線框）。</li><li>示範 uniform support 點樣漏咗低層 item。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 20：Reduced Support（例子）</summary><figure><img src="img/L3/p20.jpg" loading="lazy" alt="L3 slide 20"><ul><li>Level 1 min_sup 5%，Level 2 降到 3%。</li><li>2% Milk 6%、Skim Milk 4% 都保留。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 21：Multi-Dimensional Association</summary><figure><img src="img/L3/p21.jpg" loading="lazy" alt="L3 slide 21"><ul><li>Single-dimensional：buys(X, milk) ⇒ buys(X, bread)。</li><li>Inter-dimension：age ∧ occupation ⇒ buys（冇重複 predicate）；hybrid-dimension：age ∧ buys(popcorn) ⇒ buys(coke)（buys 重複）。</li><li>Categorical attribute：有限值、冇次序；quantitative attribute：數值、有次序。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 22：Mining Quantitative Associations</summary><figure><img src="img/L3/p22.jpg" loading="lazy" alt="L3 slide 22"><ul><li>數值 attribute（age、salary）三種處理：static discretization（預設 concept hierarchy）、dynamic discretization（按 data 分佈）、clustering（distance-based）。</li><li>同 P7 嘅 discretization／binning 有關。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 23：Quantitative Association Rules</summary><figure><img src="img/L3/p23.jpg" loading="lazy" alt="L3 slide 23"><ul><li>Numeric attributes 動態 discretize，令 rule 嘅 confidence 或 compactness 最大。</li><li>2-D rule：A_quan1 ∧ A_quan2 ⇒ A_cat；將相鄰格仔 cluster 埋做一條較 general 嘅 rule。</li><li>例子：age 34–35 ∧ income 30–50K ⇒ buys high resolution TV（右邊格仔圖打交叉位）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 24：Spatial Association Analysis</summary><figure><img src="img/L3/p24.jpg" loading="lazy" alt="L3 slide 24"><ul><li>Spatial rule A ⇒ B [s%, c%]，A、B 係 spatial 或 non-spatial predicates。</li><li>Predicate 種類：topological（intersects、overlaps、disjoint）、orientation（left_of、west_of）、distance（close_to、within_distance）。</li><li>例子：is_a(x, large_town) ∧ intersect(x, highway) ⇒ adjacent_to(x, water) [7%, 85%]。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c14">
+<h3>14. 應用：transaction、item、customer 各係乜</h3>
+<span class="lab one">一句講完</span>
+<p class="one">用 ARM 之前要決定三樣嘢：<b>transaction</b> 係乜、<b>item</b> 係乜、（sequential 先要）<b>customer</b> 係乜。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Intra-stock</b>（一隻股自己）：每隻股 ＝ customer，每日升跌 ＝ transaction／item → 用 <b>sequential</b> ARM 搵「升、升、跌」。</li>
+<li><b>Inter-stock</b>（幾隻股之間）：每個 time window ＝ transaction，各股嘅表現（OHCL 等）＝ items → 用 <b>non-sequential</b> ARM。</li>
+<li>Image：一幅圖 ＝ transaction，圖嘅 feature（顏色）＝ item，一串時裝圖 ＝ customer。</li>
+<li>SARS data：每日 ＝ transaction，每區有冇個案 ＝ item，每區 ＝ customer。</li>
+<li>ARM 本身只係統計方法，貢獻在於<b>容易、靈活</b>，幾乎任何 database 都用得。</li></ul>
+<span class="lab eg">例子</span>
+<p>2022 Q1(a) 將股票升跌砌成「2TDB、1TDB、TD、NTD」四欄，就係用 non-sequential ARM 處理一隻股嘅時間資料（詳見 P1）；2022 Q1(b) 嘅投資者買賣就係 sequential。</p>
+<details class="shot"><summary>📷 L3 slide 26：What is the main contribution of association rule mining?</summary><figure><img src="img/L3/p26.jpg" loading="lazy" alt="L3 slide 26"><ul><li>ARM 基本上係統計技術，冇乜「智能」。</li><li>但提供咗大型 database 嘅 efficient 方案：善用有限 RAM 處理大量 candidate itemsets。</li><li>最大貢獻：easy and flexible to apply，幾乎任何 database 都用得。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 27：How is association rule mining applied?</summary><figure><img src="img/L3/p27.jpg" loading="lazy" alt="L3 slide 27"><ul><li>三條問題：transaction 係乜？item 係乜？customer 係乜（sequential 先要）？</li><li>紅框：data scientist 要夠 creative 去定義呢三樣。</li><li>長題（2022 Q3、應用題）就係考你點定義。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 28：Mining Associations in Image Data</summary><figure><img src="img/L3/p28.jpg" loading="lazy" alt="L3 slide 28"><ul><li>一幅圖 ＝ transaction；一個 image feature（例如顏色）＝ item；一串時裝設計圖 ＝ customer。</li><li>例子：is(Jacket color, orange) ∧ is(T-shirt color, white) ⇒ is_for(fashion, teenages) [20%, 85%]。</li><li>特別之處：要數出現次數（唔只係有冇），仲要空間關係（藍色喺白色上面）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 29：Mining the SARS Data</summary><figure><img src="img/L3/p29.jpg" loading="lazy" alt="L3 slide 29"><ul><li>表：各區有確診個案嘅大廈數目，按日期。</li><li>標註：每一欄（日期）＝ a transaction；每格（區）＝ an item；每一行（一個區）＝ a customer。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 30：Mining Time-Series and Sequence Data</summary><figure><img src="img/L3/p30.jpg" loading="lazy" alt="L3 slide 30"><ul><li>IBM、MSFT、INTC 股價時間序列圖。</li><li>每條線 ＝ a customer；線上某段走勢 ＝ an item。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 31：Stock Time Series Data Mining</summary><figure><img src="img/L3/p31.jpg" loading="lazy" alt="L3 slide 31"><ul><li>兩類：intra-stock 同 inter-stock data mining。</li><li>Intra-stock：每隻股 ＝ customer（sequential analysis），每次價格變動 ＝ transaction／item，例如 MSFT：Go-up, Go-down, Go-up…</li><li>可以搵出「Go-up, Go-up, then Go-down」呢類 frequent sequence。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 32：Stock Time Series Data Mining (cont.)</summary><figure><img src="img/L3/p32.jpg" loading="lazy" alt="L3 slide 32"><ul><li>Inter-stock：每個 time window ＝ transaction，用 non-sequential rules。</li><li>同一 window 內唔同股票嘅表現 ＝ items，可以用 candlestick（OHCL、OLCL）描述。</li><li>例子 TID#1：MSFT OHCL、IBM OLCL、INTC OLCH。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 33：Inter-stock data mining（圖）</summary><figure><img src="img/L3/p33.jpg" loading="lazy" alt="L3 slide 33"><ul><li>同一張股價圖，綠色直框 ＝ 每個 time window ＝ 一個 transaction。</li><li>同 slide 30 對比：slide 30 係每條線一個 customer，呢度係每個時間窗一個 transaction。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 34：General time series data mining</summary><figure><img src="img/L3/p34.jpg" loading="lazy" alt="L3 slide 34"><ul><li>Stock 嘅概念可以搬去其他 time series：power consumption（intra／inter-building）、weather（intra／inter-location）、motion sensing（intra／inter-object）。</li><li>下面人形骨架圖 t=1…10 係 motion sensing 例子。</li></ul></figure></details>
+<details class="shot"><summary>📷 L3 slide 35：Summary</summary><figure><img src="img/L3/p35.jpg" loading="lazy" alt="L3 slide 35"><ul><li>ARM 係 database community 對 KDD 最重要嘅貢獻之一，有大量 paper。</li><li>研究方向：spatial、multimedia、time series data 嘅 association analysis。</li></ul></figure></details>
+</div>
+
+<h2 id="demo">三、完整示範：2025 B1（最新一年，20 分）</h2>
+<p>最新一份卷逐步做一次。做完呢題，2022–2024 嘅 B1 都係同一套路。</p>
+<details class="shot paper"><summary>📷 2025 期考原題 第 2 頁：2025 B1：Smart city resident activity</summary><figure><img src="img/PP25/p2.jpg" loading="lazy" alt="2025 期考原題 第 2 頁"><ul><li>7 行、4 個 residents（R001–R004），每行 ＝ 一個 week 嘅設施。</li><li>(a)(b) 各 2 分、(c) 2 分、(d) 3 分、(e) 2 分、(f) 3 分、(g) transformation 6 分（分數最高）。</li><li>答案見下面逐部分示範。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>「Each row records the amenities used by a resident during a week」→ 一行 ＝ 一個 <b>transaction</b>；resident ＝ <b>customer</b>；week ＝ transaction-time。</li>
+<li>4 個 residents（R001–R004），7 行 → support 分母係 <b>4</b>。</li>
+<li>「minimum support is unknown … larger than 0%」→ 出現過一次嘅嘢都當 frequent。</li>
+<li>(g)「step 3」＝ <b>transformation phase</b>。</li></ul></div>
+
+<h4>Step 0：Sort phase（先寫好 customer sequences）</h4>
+<div class="tw"><table><tr><th>Resident</th><th>Customer sequence</th><th>Transaction 數</th></tr>
+<tr><td>R001</td><td>⟨(Electric bus, Library, Fitness center) (Park, Community center)⟩</td><td>2</td></tr>
+<tr><td>R002</td><td>⟨(Electric bus, Library, Co-working hub, Fitness center)⟩</td><td>1</td></tr>
+<tr><td>R003</td><td>⟨(Park) (Fitness center, Library)⟩</td><td>2</td></tr>
+<tr><td>R004</td><td>⟨(Library, Park) (Electric bus, Park, Library, Pool)⟩</td><td>2</td></tr></table></div>
+
+<div class="practice"><span class="src">2025 B1 (a) · 2 marks</span>
+<p><b>Largest itemset size</b></p>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>min_sup 細到幾乎 0 → 任何出現過嘅 itemset 都 frequent。</li><li>最大 itemset ＝ 最大嗰個 transaction → 4 items。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>4. Since min_sup is only assumed to be &gt; 0%, every itemset that appears in at least one transaction is frequent. The largest transaction is R002 Week 1 {Electric bus, Library, Co-working hub, Fitness center} (R004 Week 3 also has 4 items), so the largest itemset size is 4.</div>
+<div class="mark"><b>評分重點</b><ul><li>數字 4（1 分）＋ 指出邊個 transaction（1 分）。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B1 (b) · 2 marks</span>
+<p><b>Longest sequence length</b></p>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>Sequence length ＝ itemset（transaction）數。</li><li>每個 resident 最多 2 個 weeks → 2。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>2. A sequence's length is its number of itemsets (transactions). R001, R003 and R004 each have activities in 2 weeks and R002 in 1 week, so the longest possible sequence has length 2.</div>
+<div class="mark"><b>評分重點</b><ul><li>答 2；寫 4 或者 7 都係將 item 數／行數撈亂。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B1 (c) · 2 marks</span>
+<p><b>Frequent 1-sequence with more than 1 amenity（min_sup 50% → ≥ 2 residents）</b></p>
+<div class="tw"><table><tr><th>Itemset（同一個 week）</th><th>邊個有</th><th>Support</th></tr>
+<tr><td>(Electric bus, Library)</td><td>R001, R002, R004</td><td>3/4 = 75% ✓</td></tr>
+<tr><td>(Fitness center, Library)</td><td>R001, R002, R003</td><td>3/4 = 75% ✓</td></tr>
+<tr><td>(Electric bus, Fitness center)</td><td>R001, R002</td><td>2/4 = 50% ✓</td></tr>
+<tr><td>(Electric bus, Fitness center, Library)</td><td>R001, R002</td><td>2/4 = 50% ✓</td></tr>
+<tr><td>(Library, Park)</td><td>R004（兩個 week 都係佢）</td><td>1/4 ✗</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>⟨(Electric bus, Library)⟩ is a frequent 1-sequence: it is contained in R001 (Week 1), R002 (Week 1) and R004 (Week 3), so support = 3/4 = 75% ≥ 50%. (Other valid answers: ⟨(Fitness center, Library)⟩, ⟨(Electric bus, Fitness center)⟩, ⟨(Electric bus, Library, Fitness center)⟩.)</div>
+<div class="mark"><b>評分重點</b><ul><li>一個 sequence 得 <b>1 個 itemset</b> 但入面有 ≥ 2 items。</li><li>(Library, Park) 唔得：只係 R004 一個人。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B1 (d) · 3 marks</span>
+<p><b>Two frequent 2-sequences（50%）</b></p>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>A 喺較早 week、B 喺較遲 week，要 ≥ 2 個 residents。</li><li>用 code 試晒：只有 ⟨Library, Park⟩ 同 ⟨Park, Library⟩ 兩個。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>(1) ⟨(Library)(Park)⟩: R001 (Library in Week 1 → Park in Week 2) and R004 (Library in Week 2 → Park in Week 3); support = 2/4 = 50%.<br>(2) ⟨(Park)(Library)⟩: R003 (Park in Week 3 → Library in Week 4) and R004 (Park in Week 2 → Library in Week 3); support = 2/4 = 50%.</div>
+<div class="mark"><b>評分重點</b><ul><li>每個 sequence 寫出支持佢嘅 residents 最穩陣。</li><li>⟨Electric bus, Park⟩ 唔得：R004 嘅 Electric bus 同 Park 喺<b>同一個</b> week。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B1 (e) · 2 marks</span>
+<p><b>R004 有幾多個 3-sequence？</b></p>
+<div class="eng"><b>ANSWER (English)</b>0. A 3-sequence needs 3 itemsets taken from 3 different transactions in temporal order, but R004 has only 2 transactions (Week 2 and Week 3). Hence no 3-sequence can be extracted.</div>
+<div class="mark"><b>評分重點</b><ul><li>陷阱題：答 0 ＋ 理由（只得 2 個 transaction）。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B1 (f) · 3 marks</span>
+<p><b>R001 有幾多個 2-sequence？</b></p>
+$$\underbrace{(2^3-1)}_{\text{Week 1: 3 items}}\times\underbrace{(2^2-1)}_{\text{Week 2: 2 items}} = 7\times 3 = 21$$
+<div class="eng"><b>ANSWER (English)</b>21. A 2-sequence of R001 takes a non-empty subset of Week 1 {Electric bus, Library, Fitness center} (2³ − 1 = 7 choices) followed by a non-empty subset of Week 2 {Park, Community center} (2² − 1 = 3 choices). Number of 2-sequences = 7 × 3 = 21, e.g. ⟨(Electric bus)(Park)⟩, ⟨(Library, Fitness center)(Park, Community center)⟩.</div>
+<div class="mark"><b>評分重點</b><ul><li>公式 \(2^{|t|}-1\)（non-empty subset）＋ 乘法 ＋ 答 21。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B1 (g) · 6 marks</span>
+<p><b>R004 嘅 transformation step（min_sup 50%）</b></p>
+<p>先做 step 2，列晒 litemsets（≥ 2 residents）並 map：</p>
+<div class="tw"><table><tr><th>Litemset</th><th>Support</th><th>ID</th></tr>
+<tr><td>(Electric bus)</td><td>3/4</td><td>1</td></tr><tr><td>(Fitness center)</td><td>3/4</td><td>2</td></tr>
+<tr><td>(Library)</td><td>4/4</td><td>3</td></tr><tr><td>(Park)</td><td>3/4</td><td>4</td></tr>
+<tr><td>(Electric bus, Fitness center)</td><td>2/4</td><td>5</td></tr><tr><td>(Electric bus, Library)</td><td>3/4</td><td>6</td></tr>
+<tr><td>(Fitness center, Library)</td><td>3/4</td><td>7</td></tr><tr><td>(Electric bus, Fitness center, Library)</td><td>2/4</td><td>8</td></tr></table></div>
+<p>Community center、Co-working hub、Pool 各得 1 人 → infrequent。</p>
+<div class="tw"><table><tr><th>R004 transaction</th><th>包含嘅 litemsets</th><th>Mapped</th></tr>
+<tr><td>Week 2 (Library, Park)</td><td>{(Library), (Park)}</td><td>{3, 4}</td></tr>
+<tr><td>Week 3 (Electric bus, Park, Library, Pool)</td><td>{(Electric bus), (Library), (Park), (Electric bus, Library)}</td><td>{1, 3, 4, 6}</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>With min_sup = 50% (≥ 2 of 4 residents), the large itemsets are: (Electric bus)→1, (Fitness center)→2, (Library)→3, (Park)→4, (Electric bus, Fitness center)→5, (Electric bus, Library)→6, (Fitness center, Library)→7, (Electric bus, Fitness center, Library)→8.<br>R004 = ⟨(Library, Park) (Electric bus, Park, Library, Pool)⟩ is transformed by replacing each transaction with all large itemsets it contains (Pool is infrequent and dropped):<br>⟨{(Library), (Park)} {(Electric bus), (Library), (Park), (Electric bus, Library)}⟩ = ⟨{3, 4} {1, 3, 4, 6}⟩.</div>
+<div class="mark"><b>評分重點</b><ul><li>列 litemsets ＋ mapping（約 2 分）。</li><li>Transformed sequence 要包括 <b>(Electric bus, Library)</b> 呢個 multi-item litemset（約 2 分）。</li><li>指出 Pool 被刪（約 1 分）。ID 點樣編都得，前後一致就得。</li></ul></div></div>
+<details class="ans"><summary>Code 核對（Python 跑過）</summary><div>
+<pre><code>litemsets: (Electric bus)3 (Fitness center)3 (Library)4 (Park)3
+           (Electric bus, Fitness center)2 (Electric bus, Library)3
+           (Fitness center, Library)3 (Electric bus, Fitness center, Library)2
+frequent 2-sequences: &lt;Library Park&gt; 2, &lt;Park Library&gt; 2
+R004 3-sequences: 0     R001 2-sequences: 21
+R004 transformed: [[Library],[Park]] [[Electric bus],[Library],[Park],[Electric bus, Library]]</code></pre></div></details>
+
+<h2 id="past">四、Past paper 全答</h2>
+<p>所有 final 真卷都<b>冇官方答案</b>，以下按 L3 slides 嘅定義寫，每個數字都用 Python 核對過。期中同 T2 有官方答案，已對過一致。</p>
+
+<h3 id="p24">2024 B1（20 分）</h3>
+<details class="shot paper"><summary>📷 2024 期考原題 第 2 頁：2024 B1：Tourist city visits</summary><figure><img src="img/PP24/p2.jpg" loading="lazy" alt="2024 期考原題 第 2 頁"><ul><li>4 個 tourists，每行 ＝ 一個 3 個月時段，0002 同一時段去咗 4 個城市。</li><li>(a)–(e) 每部分 4 分；(d) 用 min_sup 35%，(b) 用 50%。</li><li>(e) (Phuket, Tokyo) ⇒ Seoul：括號 ＝ 同一時段。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>每行 ＝ 一個旅客喺一個 3 個月時段去過嘅城市 → 一行一個 transaction；4 個旅客。</li>
+<li>(e)「(Phuket, Tokyo) ⇒ Seoul」括號 ＝ 同一時段一齊去（itemset），之後先去 Seoul。</li></ul></div>
+<div class="tw"><table><tr><th>Tourist</th><th>Customer sequence</th></tr>
+<tr><td>0001</td><td>⟨(Phuket, Tokyo) (L.A.) (Seoul)⟩</td></tr><tr><td>0002</td><td>⟨(Phuket, Tokyo, Seoul, L.A.)⟩</td></tr>
+<tr><td>0003</td><td>⟨(Phuket) (Tokyo) (Seoul)⟩</td></tr><tr><td>0004</td><td>⟨(Sydney, Phuket) (Tokyo) (L.A., Hokkaido) (Tokyo, Vancouver)⟩</td></tr></table></div>
+<div class="practice"><span class="src">2024 B1 (a) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Assumption: each row is one transaction and min_sup is a tiny positive value, so any itemset/sequence occurring once is frequent.<br>Largest itemset size = <b>4</b>: tourist 0002 visited {Phuket, Tokyo, Seoul, L.A.} in Jan–Mar 2021.<br>Longest sequence length = <b>4</b>: tourist 0004 has 4 transactions (Oct–Dec 2019, Oct–Dec 2020, July–Sept 2021, Jan–Mar 2022).</div></div>
+<div class="practice"><span class="src">2024 B1 (b) · 4 marks</span>
+<div class="k3"><b>🔑</b><ul><li>min_sup 50% × 4 = 2 個旅客。</li><li>Frequent 2-sequences 全部：⟨Phuket, Tokyo⟩、⟨Phuket, Seoul⟩、⟨Phuket, L.A.⟩、⟨Tokyo, Seoul⟩、⟨Tokyo, L.A.⟩（揀兩個）。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>(1) ⟨(Phuket)(Seoul)⟩ — supported by 0001 (Phuket in 2020 → Seoul in 2022) and 0003 (Phuket in 2019 → Seoul in 2022); support = 2/4 = 50%.<br>(2) ⟨(Phuket)(Tokyo)⟩ — supported by 0003 (2019 → 2020) and 0004 (Oct–Dec 2019 → Oct–Dec 2020); support = 2/4 = 50%.</div>
+<div class="mark"><b>評分重點</b><ul><li>0001 唔支持 ⟨Phuket, Tokyo⟩：兩個喺同一個 transaction。</li></ul></div></div>
+<div class="practice"><span class="src">2024 B1 (c) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>0004 has exactly 4 transactions, so a 4-sequence must take one non-empty subset from each of them in order:<br>(2² − 1) × (2¹ − 1) × (2² − 1) × (2² − 1) = 3 × 1 × 3 × 3 = <b>27</b>.</div></div>
+<div class="practice"><span class="src">2024 B1 (d) · 4 marks</span>
+<div class="k3"><b>🔑</b><ul><li>35% × 4 = 1.4 → ≥ 2 個旅客。</li><li>Litemsets：Phuket(4)、Tokyo(4)、Seoul(3)、L.A.(3)、(Phuket, Tokyo)(2)。</li><li>(Sydney, Phuket) 唔包含 (Phuket, Tokyo)，所以只得 {Phuket}。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Large itemsets (support ≥ 2 tourists): (Phuket)→1, (Tokyo)→2, (Seoul)→3, (L.A.)→4, (Phuket, Tokyo)→5. Sydney, Hokkaido and Vancouver are infrequent.<br>0004 = ⟨(Sydney, Phuket) (Tokyo) (L.A., Hokkaido) (Tokyo, Vancouver)⟩<br>→ ⟨{(Phuket)} {(Tokyo)} {(L.A.)} {(Tokyo)}⟩ = ⟨{1} {2} {4} {2}⟩.</div></div>
+<div class="practice"><span class="src">2024 B1 (e) · 4 marks</span>
+$$\text{support} = \frac{\#\{\langle(\text{Phuket, Tokyo})(\text{Seoul})\rangle\}}{4} = \frac{1}{4},\quad \text{conf} = \frac{1/4}{\text{support}(\langle(\text{Phuket, Tokyo})\rangle)} = \frac{1/4}{2/4} = 50\%$$
+<div class="eng"><b>ANSWER (English)</b>Support = 1/4 = 25%: only tourist 0001 visited Phuket and Tokyo together and later Seoul (0002 visited Seoul in the same period, which does not count).<br>Support of ⟨(Phuket, Tokyo)⟩ = 2/4 = 50% (0001, 0002).<br>Confidence = 25% / 50% = <b>50%</b>.</div>
+<div class="tip"><b>另一個讀法都係同一個答案</b>如果將題目當 ⟨Phuket → Tokyo → Seoul⟩：support = 1/4（只有 0003），⟨Phuket → Tokyo⟩ = 2/4（0003、0004），confidence 都係 50%。考試寫清楚 assumption 就得。</div></div>
+
+<h3 id="p23">2023 B1（20 分）</h3>
+<details class="shot paper"><summary>📷 2023 期考原題 第 2 頁：2023 B1：Tourist city sequences</summary><figure><img src="img/PP23/p2.jpg" loading="lazy" alt="2023 期考原題 第 2 頁"><ul><li>5 個 tourists，每個城市一格，用 → 連住，所以每個 itemset 只有 1 個 item。</li><li>(a) 列晒 30003 嘅 sub-sequences 6 分；(d) support、confidence、interest 6 分。</li><li>(c) transformation 用 min_sup 35%（≥ 2 人）。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>每個城市自己係一個 transaction（用 → 連住）→ 每個 itemset 只有 1 個 item。</li>
+<li>(a)「with different lengths」→ 長度 1 到 4 全部列。</li>
+<li>(d) 多咗 <b>interest</b>（＝ lift）。</li></ul></div>
+<div class="practice"><span class="src">2023 B1 (a) · 6 marks</span>
+<p>30003 ＝ O → T → B → O（Osaka 出現兩次）</p>
+<div class="tw"><table><tr><th>長度</th><th>C(4,k)</th><th>Distinct sub-sequences</th></tr>
+<tr><td>1</td><td>4</td><td>⟨O⟩, ⟨T⟩, ⟨B⟩（3 個）</td></tr>
+<tr><td>2</td><td>6</td><td>⟨O T⟩, ⟨O B⟩, ⟨O O⟩, ⟨T B⟩, ⟨T O⟩, ⟨B O⟩（6 個）</td></tr>
+<tr><td>3</td><td>4</td><td>⟨O T B⟩, ⟨O T O⟩, ⟨O B O⟩, ⟨T B O⟩（4 個）</td></tr>
+<tr><td>4</td><td>1</td><td>⟨O T B O⟩（1 個）</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>Tourist 30003 = ⟨O T B O⟩. For each length k = 1..4 there are C(4,k) position choices; duplicates are removed because Osaka appears twice.<br>Length 1: ⟨O⟩, ⟨T⟩, ⟨B⟩<br>Length 2: ⟨O T⟩, ⟨O B⟩, ⟨O O⟩, ⟨T B⟩, ⟨T O⟩, ⟨B O⟩<br>Length 3: ⟨O T B⟩, ⟨O T O⟩, ⟨O B O⟩, ⟨T B O⟩<br>Length 4: ⟨O T B O⟩<br>Total = 3 + 6 + 4 + 1 = 14 distinct sub-sequences.</div>
+<div class="mark"><b>評分重點</b><ul><li>⟨O O⟩ 要列（兩個 Osaka 喺唔同時間）。</li><li>⟨O⟩ 只列一次。</li></ul></div></div>
+<div class="practice"><span class="src">2023 B1 (b) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Largest itemset size = <b>1</b>, since every transaction contains only one city. Longest sequence length = <b>6</b>, from tourist 30005 ⟨B S O H O H⟩ (assuming repeated visits are kept as separate transactions).</div></div>
+<div class="practice"><span class="src">2023 B1 (c) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>min_sup = 35% of 5 tourists = 1.75, i.e. ≥ 2 tourists. Frequent itemsets: (B) 5, (O) 4, (T) 3, (H) 3; V, L, S appear for only 1 tourist and are infrequent. Mapping: B→1, H→2, O→3, T→4.<br>30005 = ⟨{B}{S}{O}{H}{O}{H}⟩ → drop the infrequent S → ⟨{B}{O}{H}{O}{H}⟩ = ⟨{1}{3}{2}{3}{2}⟩.</div></div>
+<div class="practice"><span class="src">2023 B1 (d) · 6 marks</span>
+<div class="tw"><table><tr><th>Sequence</th><th>Tourists</th><th>Support</th></tr>
+<tr><td>⟨B O H⟩</td><td>30002, 30005</td><td>2/5 = 40%</td></tr>
+<tr><td>⟨B O⟩</td><td>30002, 30003, 30005</td><td>3/5 = 60%</td></tr>
+<tr><td>⟨H⟩</td><td>30002, 30004, 30005</td><td>3/5 = 60%</td></tr></table></div>
+$$\text{conf} = \frac{0.4}{0.6} = 66.7\%,\qquad \text{interest} = \frac{0.4}{0.6\times 0.6} = 1.11$$
+<div class="eng"><b>ANSWER (English)</b>Support(B O ⇒ H) = support(⟨B O H⟩) = 2/5 = 40% (30002, 30005).<br>Confidence = support(⟨B O H⟩) / support(⟨B O⟩) = 0.4 / 0.6 = 66.7%.<br>Interest = support(⟨B O H⟩) / (support(⟨B O⟩) × support(⟨H⟩)) = 0.4 / (0.6 × 0.6) = 1.11 &gt; 1, so the rule is positively correlated.</div>
+<div class="mark"><b>評分重點</b><ul><li>30001 唔支持 ⟨B O⟩：佢係先 Osaka 後 Beijing。</li><li>30004 唔支持 ⟨B O H⟩：中間冇 Osaka。</li></ul></div></div>
+
+<h3 id="p22">2022 Q1(b)（13 分）</h3>
+<details class="shot paper"><summary>📷 2022 期考原題 第 3 頁：2022 Q1(b)：Stock investment dataset</summary><figure><img src="img/PP22/p3.jpg" loading="lazy" alt="2022 期考原題 第 3 頁"><ul><li>4 個 investors，每行 ＝ 一個 trading week 嘅買賣。</li><li>(i) largest itemset + longest sequence 4 分；(ii) 兩個 frequent 2-sequences 4 分；(iii) 0004 嘅 4-sequences 5 分（要 show 點計）。</li></ul></figure></details>
+<div class="practice"><span class="src">2022 Q1(b)(i) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Largest itemset size = <b>4</b> (investor 0002 in week 25: {Buy_S1, Buy_S2, Sell_S1, Sell_S2}). Longest sequence length = <b>4</b> (investor 0004 has transactions in weeks 1, 5, 11 and 18).</div></div>
+<div class="practice"><span class="src">2022 Q1(b)(ii) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>min_sup 50% → ≥ 2 of 4 investors.<br>(1) ⟨(Buy_S1)(Sell_S1)⟩: 0001 (week 5 → week 10) and 0004 (week 1 → week 11); support 50%.<br>(2) ⟨(Buy_S2)(Sell_S2)⟩: 0001 (week 5 → week 11) and 0003 (week 41 → week 45); support 50%.<br>(Also frequent: ⟨Buy_S1, Buy_S2⟩, ⟨Buy_S1, Sell_S2⟩, ⟨Buy_S2, Sell_S1⟩.)</div></div>
+<div class="practice"><span class="src">2022 Q1(b)(iii) · 5 marks</span>
+<div class="eng"><b>ANSWER (English)</b>0004 = ⟨(Buy_S3, Buy_S1) (Buy_S2) (Sell_S1, Sell_S3) (Buy_S2, Buy_S4)⟩ has exactly 4 itemsets, so each 4-sequence picks one non-empty subset from every transaction: (2² − 1)(2¹ − 1)(2² − 1)(2² − 1) = 3 × 1 × 3 × 3 = <b>27</b>.</div></div>
+
+<h3 id="pmid">2026 期中 B2（25 分，有官方答案）＋ A3</h3>
+<details class="shot paper"><summary>📷 2026 期中 Paper X（附答案） 第 5 頁：期中 Paper X：B2 題目 + (a) 官方答案</summary><figure><img src="img/MX/p5.jpg" loading="lazy" alt="2026 期中 Paper X（附答案） 第 5 頁"><ul><li>5 個 customers 嘅課程 sequence，每格一個課程。</li><li>(a) 30002 ＝ PY → WD → BA → PY → ML：官方話唔使列晒，要講每個長度 C(5,k) 再減重複（PY 出現兩次）。</li><li>紅字列咗 length 1（4 個）同 length 2（9 個），包括 ⟨PY → PY⟩。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 2026 期中 Paper X（附答案） 第 6 頁：期中 Paper X：B2 (a) 續、(b)、(c) 官方答案</summary><figure><img src="img/MX/p6.jpg" loading="lazy" alt="2026 期中 Paper X（附答案） 第 6 頁"><ul><li>Length 3 有 10 個、length 4 有 5 個、length 5 有 1 個。</li><li>(b) largest itemset size 1、longest sequence length 6（30003）。</li><li>(c) WD → ST → BA → ML → BA → ML 刪走 ST → ⟨{2}{3}{4}{3}{4}⟩。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 2026 期中 Paper X（附答案） 第 2 頁：期中 Paper X：Part A A1–A3</summary><figure><img src="img/MX/p2.jpg" loading="lazy" alt="2026 期中 Paper X（附答案） 第 2 頁"><ul><li>A1、A2 係 non-sequential（屬 P1）；A3 係呢頁：frequent k-sequence 嘅 (k−1)-subsequences。</li><li>紅字官方答案 A3 ＝ C, E；key takeaway：全部 frequent，但重複 element 令 distinct 數目可以少過 k。</li></ul></figure></details>
+<div class="practice"><span class="src">期中 B2 (a) · 12 marks</span>
+<div class="k3"><b>🔑</b><ul><li>每個長度 k 有 \(\binom{5}{k}\) 個位置組合。</li><li>PY 出現兩次 → 長度 1 少 1 個（4）、長度 2 少 1 個（9，⟨PY ML⟩ 重複）；⟨PY PY⟩ 係有效 sub-sequence。</li><li>官方：唔使列晒，講清楚邏輯 ＋ 特別情況。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Customer 30002 = ⟨PY WD BA PY ML⟩ has sub-sequences of length 1 to 5; for length k there are C(5,k) position choices, minus repeated ones because PY appears at positions 1 and 4.<br>Length 1: ⟨PY⟩, ⟨WD⟩, ⟨BA⟩, ⟨ML⟩ (4 distinct, not 5).<br>Length 2: e.g. ⟨PY WD⟩, ⟨PY PY⟩ (special case: the two PYs), ⟨WD ML⟩ … (9 distinct, not 10, since ⟨PY ML⟩ arises twice).<br>Length 3: 10, length 4: 5, length 5: 1 (⟨PY WD BA PY ML⟩).</div></div>
+<div class="practice"><span class="src">期中 B2 (b)(c) · 6 + 7 marks</span>
+<div class="eng"><b>ANSWER (English)</b>(b) Largest itemset size = 1 (every transaction contains only 1 course); longest sequence length = 6 (customer 30003).<br>(c) With PY→1, WD→2, BA→3, ML→4, the record ⟨{WD}{ST}{BA}{ML}{BA}{ML}⟩ is transformed by mapping each frequent item to its ID and skipping the infrequent ST: ⟨{2}{3}{4}{3}{4}⟩.</div></div>
+<div class="practice"><span class="src">期中 A3 · multi-select</span>
+<p>答案 <b>C, E</b>（Paper X）：每條 (k−1)-subsequence 都 frequent，但 distinct 數目視乎結構，可以少過 k；⟨A B A B A⟩ 有 5 個 distinct 4-subsequences。A 錯在「exactly k」、B 錯在「regardless of…」、D 違反 Apriori principle。</p></div>
+
+<h3 id="pt2">Tutorial T2（有官方答案）</h3>
+<details class="shot paper"><summary>📷 Tutorial T2 FAQ（答案） 第 1 頁：T2 FAQ ARM II：題目 + Sort／Litemset phase</summary><figure><img src="img/T2A/p1.jpg" loading="lazy" alt="Tutorial T2 FAQ（答案） 第 1 頁"><ul><li>5 個 customers（David、John、Peter、Aaron、Leon），min_sup 25%、min_conf 50%。</li><li>要改 AprioriAll 容許 itemset 重複出現。</li><li>Litemsets：(30)→1、(50)→2、(70)→3、(30 50)→4。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T2 FAQ（答案） 第 2 頁：T2 FAQ ARM II：Transformation、Sequence phase、Rules</summary><figure><img src="img/T2A/p2.jpg" loading="lazy" alt="Tutorial T2 FAQ（答案） 第 2 頁"><ul><li>Transformed：David ⟨{1,2,4}{2}{3}⟩、Aaron ⟨{1}{1,2,4}{3}{2}⟩ 等。</li><li>Sequence phase 表包括 ⟨1 1⟩、⟨2 2⟩ 呢類重複 candidates；唯一 frequent 4-sequence ＝ ⟨1 2 3 2⟩。</li><li>Rules：12 ⇒ 32、123 ⇒ 2 conf 66.7% strong；1 ⇒ 232 conf 40% 唔係。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul><li>5 個 customers，min_sup 25%（≥ 2 人）、min_conf 50%。</li><li>改 AprioriAll 容許 itemset 重複出現（買 A、B 再買 A）。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Litemsets: (30)→1, (50)→2, (70)→3, (30 50)→4.<br>Transformed: David ⟨{1,2,4}{2}{3}⟩, John ⟨{1}{2}{3}{2}⟩, Peter ⟨{1,2,3,4}⟩, Aaron ⟨{1}{1,2,4}{3}{2}⟩, Leon ⟨{1}⟩.<br>Frequent sequences: L1 = ⟨1⟩5, ⟨2⟩4, ⟨3⟩4, ⟨4⟩3; L2 = ⟨1 2⟩3, ⟨1 3⟩3, ⟨2 2⟩3, ⟨2 3⟩3, ⟨3 2⟩2, ⟨4 2⟩2, ⟨4 3⟩2; L3 = ⟨1 2 3⟩3, ⟨1 3 2⟩2, ⟨1 2 2⟩2, ⟨2 3 2⟩2; L4 = ⟨1 2 3 2⟩2.<br>(b) From ⟨1 2 3 2⟩: 1 ⇒ 2 3 2 (conf 2/5 = 40%, not strong); 1 2 ⇒ 3 2 (2/3 = 66.7%, strong); 1 2 3 ⇒ 2 (2/3 = 66.7%, strong).</div>
+<div class="tip"><b>Code 核對</b>T2 嘅 L1–L4 同上面完全一樣（Python 跑過）。注意 Peter 只得一個 transaction，所以佢唔支持任何 2-sequence。</div>
+
+<h3 id="pq2">Quiz 2（3 條 MC）</h3>
+<details class="shot paper"><summary>📷 Quiz 2 第 1 頁：Quiz 2 Q1–Q2（附解釋）</summary><figure><img src="img/Q2/p1.jpg" loading="lazy" alt="Quiz 2 第 1 頁"><ul><li>Q1 答 D：frequent sequence 由 frequent items／sequences 組成；infrequent sequence 都可以由 frequent itemset 組成。</li><li>Q2 答 A：⟨B F K C⟩ 嘅 B、F、K、C 係 itemsets，可以有 5 個或以上 items；{B F K C} 就啱啱 4 個 items。</li><li>C 錯：sequence 唔會自動包含 itemsets 嘅 subsets。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Quiz 2 第 2 頁：Quiz 2 Q3（附解釋）＋ 統計</summary><figure><img src="img/Q2/p2.jpg" loading="lazy" alt="Quiz 2 第 2 頁"><ul><li>Q3 答 E（B 同 C）：⟨B⟩、⟨F C⟩ 包含喺 ⟨B F K C⟩，所以一定 frequent。</li><li>⟨B C K⟩ 次序唔啱，唔包含。</li><li>下面幾幅係全班作答統計截圖，溫書唔使理。</li></ul></figure></details>
+<ul><li>Q1 答 <b>D</b>：A、B 係 Apriori principle（frequent sequence 嘅 sub-pattern 一定 frequent）；C 啱，因為 sequence 由 frequent itemsets 砌，但係咪 frequent 要掃 DB 先知。</li>
+<li>Q2 答 <b>A</b>：⟨B F K C⟩ 入面係 itemsets，可以有 5 個或以上 items。</li>
+<li>Q3 答 <b>E</b>（B 同 C）：⟨B⟩、⟨F C⟩ 包含喺 ⟨B F K C⟩；⟨B C K⟩ 次序唔啱。</li></ul>
+
+<h2 id="drill">五、Drill：預測／變體題</h2>
+<p>以下係按歷年套路自己出嘅變體題，答案全部用 Python 跑過。先自己做，再撳開答案。</p>
+
+<div class="practice"><span class="src">Drill D1 · 預測 B1 全套（20 分）</span>
+<p>Café app 記錄 5 個會員每次落單（同一張單 ＝ 同一個 transaction，已按時間排好）：</p>
+<div class="tw"><table><tr><th>Member</th><th>Orders（按時間）</th></tr>
+<tr><td>M1</td><td>(Latte, Croissant) → (Latte) → (Muffin)</td></tr>
+<tr><td>M2</td><td>(Latte, Croissant, Muffin) → (Tea)</td></tr>
+<tr><td>M3</td><td>(Tea) → (Latte, Croissant) → (Muffin, Tea)</td></tr>
+<tr><td>M4</td><td>(Latte)</td></tr>
+<tr><td>M5</td><td>(Croissant) → (Latte, Muffin) → (Tea)</td></tr></table></div>
+<ol type="a"><li>Largest itemset size 同 longest sequence length？（min_sup &gt; 0%）</li>
+<li>min_sup = 40%：列出所有 frequent 1-sequences 入面多過 1 個 item 嘅。</li>
+<li>min_sup = 40%：列出所有 frequent 2-sequences。</li>
+<li>M3 有幾多個 2-sequence？幾多個 4-sequence？</li>
+<li>min_sup = 40%：寫出 M3 同 M5 嘅 transformation。</li>
+<li>計 rule ⟨(Latte, Croissant)⟩ ⇒ ⟨(Muffin)⟩ 嘅 support 同 confidence。</li></ol>
+<details class="ans"><summary>睇答案</summary><div>
+<p>(a) Largest itemset size = <b>3</b>（M2 第一張單）；longest sequence length = <b>3</b>（M1、M3、M5 各 3 張單）。</p>
+<p>(b) 40% × 5 = 2 人。⟨(Croissant, Latte)⟩：M1、M2、M3 → 3/5 ✓；⟨(Latte, Muffin)⟩：M2、M5 → 2/5 ✓。</p>
+<p>(c) 共 9 個：⟨Croissant Latte⟩2、⟨Croissant Muffin⟩3、⟨Croissant Tea⟩3、⟨Latte Muffin⟩2、⟨Latte Tea⟩3、⟨Muffin Tea⟩2、⟨(Croissant, Latte) Muffin⟩2、⟨(Croissant, Latte) Tea⟩2、⟨(Latte, Muffin) Tea⟩2。</p>
+<p>(d) M3 ＝ (1 item)(2 items)(2 items)：2-sequences ＝ 1×3 + 1×3 + 3×3 = <b>15</b>；4-sequence ＝ <b>0</b>（得 3 張單）。</p>
+<p>(e) Litemsets：Croissant→1、Latte→2、Muffin→3、Tea→4、(Croissant, Latte)→5、(Latte, Muffin)→6。<br>M3 → ⟨{4} {1, 2, 5} {3, 4}⟩；M5 → ⟨{1} {2, 3, 6} {4}⟩。</p>
+<p>(f) support(⟨(Latte, Croissant)(Muffin)⟩) = 2/5 = 40%（M1、M3）；support(⟨(Latte, Croissant)⟩) = 3/5 → confidence = 0.4/0.6 = <b>66.7%</b>。M2 唔計：Muffin 同 Latte、Croissant 喺同一張單。</p>
+</div></details></div>
+
+<div class="practice"><span class="src">Drill D2 · 列 sub-sequences（2023 a／期中 B2a 變體）</span>
+<p>Customer sequence ＝ ⟨A B A C A⟩（每格一個 item）。每個長度有幾多個 distinct sub-sequences？</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="tw"><table><tr><th>長度</th><th>C(5,k)</th><th>Distinct</th><th>列表</th></tr>
+<tr><td>1</td><td>5</td><td>3</td><td>A, B, C</td></tr>
+<tr><td>2</td><td>10</td><td>6</td><td>AA, AB, AC, BA, BC, CA</td></tr>
+<tr><td>3</td><td>10</td><td>8</td><td>AAA, AAC, ABA, ABC, ACA, BAA, BAC, BCA</td></tr>
+<tr><td>4</td><td>5</td><td>5</td><td>AACA, ABAA, ABAC, ABCA, BACA</td></tr>
+<tr><td>5</td><td>1</td><td>1</td><td>ABACA</td></tr></table></div>
+<p>總共 23 個 distinct（31 個位置組合減 8 個重複）。考試寫法：講「每個長度 C(5,k) 個，A 出現 3 次所以要減重複」，再列幾個例子包括 ⟨A A⟩、⟨A A A⟩ 呢類特別情況。</p>
+</div></details></div>
+
+<div class="practice"><span class="src">Drill D3 · Rule generation</span>
+<p>⟨1 2 3 4⟩ 係 frequent 4-sequence，support 2（共 5 個 customers）。已知 support：⟨1⟩ = 5、⟨1 2⟩ = 4、⟨1 2 3⟩ = 3。min_conf = 60%。列出所有可以砌嘅 rules，邊啲係 strong？</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="tw"><table><tr><th>Rule</th><th>Confidence</th><th>Strong?</th></tr>
+<tr><td>1 ⇒ 2 3 4</td><td>2/5 = 40%</td><td>✗</td></tr>
+<tr><td>1 2 ⇒ 3 4</td><td>2/4 = 50%</td><td>✗</td></tr>
+<tr><td>1 2 3 ⇒ 4</td><td>2/3 = 66.7%</td><td>✓</td></tr></table></div>
+<p>只有 3 條（k − 1）。1 3 ⇒ 2 4 之類打亂次序，唔可以砌。</p>
+</div></details></div>
+
+<div class="practice"><span class="src">Drill D4 · Candidate generation（join + prune）</span>
+<p>\(L_3 = \{\langle 1 2 3\rangle, \langle 1 2 4\rangle, \langle 1 3 4\rangle, \langle 2 3 4\rangle, \langle 1 3 2\rangle\}\)。寫出 \(C_4\)（prune 前、prune 後）。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>Join（頭兩個一樣）：⟨1 2 3⟩ + ⟨1 2 4⟩ → ⟨1 2 3 4⟩、⟨1 2 4 3⟩；⟨1 3 4⟩ + ⟨1 3 2⟩ → ⟨1 3 4 2⟩、⟨1 3 2 4⟩。</p>
+<ul><li>⟨1 2 3 4⟩：⟨1 2 3⟩⟨1 2 4⟩⟨1 3 4⟩⟨2 3 4⟩ 全部喺 \(L_3\) → <b>保留</b>。</li>
+<li>⟨1 2 4 3⟩：⟨1 4 3⟩、⟨2 4 3⟩ 唔喺 → 刪。</li>
+<li>⟨1 3 4 2⟩：⟨1 4 2⟩、⟨3 4 2⟩ 唔喺 → 刪。</li>
+<li>⟨1 3 2 4⟩：⟨3 2 4⟩ 唔喺 → 刪。</li></ul>
+<p>\(C_4 = \{\langle 1 2 3 4\rangle\}\)（之後仲要掃 DB 數 support 先知係咪 frequent）。</p>
+</div></details></div>
+
+<div class="practice"><span class="src">Drill D5 · 應用題（短答）</span>
+<p>你想用 sequential ARM 分析一個網站嘅 web log（每個 user 每次 session 睇過嘅頁）。Customer、transaction、item 各係乜？寫一條可能搵到嘅 rule。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Customer = a user (user ID / cookie); transaction = one session (identified by session start time); items = the pages visited in that session. A sequence such as ⟨(Home, Product A)(Checkout)⟩ means a user viewed Home and Product A in one session and later checked out in another session. Example rule: ⟨(Product A)⟩ ⇒ ⟨(Review page)⟩ with support 30%, confidence 60%.</div>
+</div></details></div>
+
+<h2 id="fill">六、填充／互動表</h2>
+<div class="practice fill"><span class="src">填充 F1 · 2023 B1 嘅 support 表（5 個 tourists，寫人數）</span>
+<p>V T O B L ／ T B O T H ／ O T B O ／ B H ／ B S O H O H</p>
+<div class="tw"><table><tr><th>Sequence</th><th>Support（人數）</th><th>Sequence</th><th>Support（人數）</th></tr>
+<tr><td>⟨T O⟩</td><td><span class="bn">1</span><input class="blank" data-ans="3"></td><td>⟨O T⟩</td><td><span class="bn">2</span><input class="blank" data-ans="2"></td></tr>
+<tr><td>⟨B H⟩</td><td><span class="bn">3</span><input class="blank" data-ans="3"></td><td>⟨H B⟩</td><td><span class="bn">4</span><input class="blank" data-ans="0"></td></tr>
+<tr><td>⟨O O⟩</td><td><span class="bn">5</span><input class="blank" data-ans="2"></td><td>⟨T H⟩</td><td><span class="bn">6</span><input class="blank" data-ans="1"></td></tr>
+<tr><td>⟨T B O⟩</td><td><span class="bn">7</span><input class="blank" data-ans="2"></td><td>⟨B O H⟩</td><td><span class="bn">8</span><input class="blank" data-ans="2"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F2 · Transformation（D1 Café data，min_sup 40%）</span>
+<p>Mapping：Croissant→1、Latte→2、Muffin→3、Tea→4、(Croissant, Latte)→5、(Latte, Muffin)→6。每格寫 ID，由細到大，用逗號分隔（例如 1,2,5）。</p>
+<div class="tw"><table><tr><th>Member</th><th>Transaction 1</th><th>Transaction 2</th><th>Transaction 3</th></tr>
+<tr><td>M1 (Latte, Croissant)(Latte)(Muffin)</td><td><span class="bn">1</span><input class="blank" data-ans="1,2,5"></td><td><span class="bn">2</span><input class="blank" data-ans="2"></td><td><span class="bn">3</span><input class="blank" data-ans="3"></td></tr>
+<tr><td>M2 (Latte, Croissant, Muffin)(Tea)</td><td><span class="bn">4</span><input class="blank" data-ans="1,2,3,5,6"></td><td><span class="bn">5</span><input class="blank" data-ans="4"></td><td>—</td></tr>
+<tr><td>M5 (Croissant)(Latte, Muffin)(Tea)</td><td><span class="bn">6</span><input class="blank" data-ans="1"></td><td><span class="bn">7</span><input class="blank" data-ans="2,3,6"></td><td><span class="bn">8</span><input class="blank" data-ans="4"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F3 · 數 k-sequences</span>
+<p>Customer ＝ ⟨(a, b) (c) (d, e, f)⟩</p>
+<div class="tw"><table><tr><th>問題</th><th>答案</th></tr>
+<tr><td>(a, b) 有幾多個 non-empty subsets？</td><td><span class="bn">1</span><input class="blank" data-ans="3"></td></tr>
+<tr><td>(d, e, f) 有幾多個 non-empty subsets？</td><td><span class="bn">2</span><input class="blank" data-ans="7"></td></tr>
+<tr><td>1-sequences 數目</td><td><span class="bn">3</span><input class="blank" data-ans="11"></td></tr>
+<tr><td>2-sequences 數目（3×1 + 3×7 + 1×7）</td><td><span class="bn">4</span><input class="blank" data-ans="31"></td></tr>
+<tr><td>3-sequences 數目</td><td><span class="bn">5</span><input class="blank" data-ans="21"></td></tr>
+<tr><td>4-sequences 數目</td><td><span class="bn">6</span><input class="blank" data-ans="0"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<h2 id="mcq">七、T/F + MC</h2>
+<p>標住「可以揀多過一個」嘅係期中 Part A 格式（揀啱 +1、揀錯 −1、最低 0 分），Section A 好大機會係咁。</p>
+<div class="mcq" data-set="A"><script type="application/json">[
+{"t":"T/F","s":"<p>A 2-sequence always contains exactly 2 items.</p>","o":["True","False"],"a":1,"why":"2-sequence 係 2 個 <b>itemsets</b>，每個 itemset 可以有好多 items。","ox":["⟨(30)(40 70)⟩ 係 2-sequence，但有 3 個 items。","Sequence length 數 itemset，唔係 item。"],"kw":"k-sequence = k itemsets","trap":"同 non-sequential 嘅 k-itemset（k 個 items）撈亂。","long":"長題問 largest itemset size 同 longest sequence length 時，要分開數 items 同 transactions。"},
+{"t":"L3 slide 4","s":"<p>In sequential pattern mining, the support of a sequence is the fraction of …</p>","o":["transactions that contain the sequence","customers whose customer sequence contains the sequence","items in the database","frequent itemsets"],"a":1,"why":"Slide 4 寫明 support 用 customer 計，not transactions。","ox":["用 transaction 計係 non-sequential 嘅做法。","正確：fraction of total customers。","Item 數同 support 無關。","Frequent itemsets 係 step 2 嘅結果，唔係分母。"],"kw":"support defined against customer","trap":"2025 有 7 行但只有 4 個 residents，分母係 4。","long":"Explain: a customer is counted once no matter how many times the pattern occurs in his/her sequence."},
+{"t":"Containment","s":"<p>Which sequences are contained in ⟨(7)(3 8)(9)(4 5 6)(8)⟩?</p>","o":["⟨(3)(4 5)(8)⟩","⟨(3)(5)⟩","⟨(3 5)⟩","⟨(8)(8)⟩","⟨(4 5 6)(9)⟩"],"a":[0,1,3],"why":"每個 element 要係某個<b>較後</b> transaction 嘅 subset。","ox":["(3)⊆(3 8)、(4 5)⊆(4 5 6)、(8)⊆(8)，次序啱。","(3)⊆(3 8)、(5)⊆(4 5 6)。","冇一個 transaction 同時有 3 同 5。","(8)⊆(3 8)，之後 (8)⊆最後嗰個 (8)。","(9) 喺 (4 5 6) 之前，次序錯。"],"kw":"a_j ⊆ b_{i_j}, i_1 &lt; i_2 &lt; …","trap":"C：兩個 item 要喺<b>同一個</b> transaction 先算 itemset。","long":"長題計 support 時逐個 customer 用呢個方法檢查，再寫低支持嘅 customer IDs。"},
+{"t":"5 steps","s":"<p>Step 3 of the sequential pattern mining process is the …</p>","o":["Sort phase","Litemset phase","Transformation phase","Sequence phase","Maximal phase"],"a":2,"why":"Sort → Litemset → Transformation → Sequence → Maximal。","ox":["Step 1。","Step 2。","Step 3，2023–2025 年年考。","Step 4（AprioriAll）。","Step 5，optional。"],"kw":"step 3 = transformation","trap":"以為 step 3 係搵 frequent sequences。","long":"要寫：每個 transaction 換成佢包含嘅所有 large itemsets 嘅 ID，刪走冇 large itemset 嘅 transaction。"},
+{"t":"Transformation","s":"<p>Large itemsets: (40)→2, (70)→3, (40 70)→4. The transaction (40 60 70) is transformed into …</p>","o":["{2, 3}","{2, 3, 4}","{4}","{2, 60, 3}"],"a":1,"why":"要列晒佢包含嘅<b>所有</b> large itemsets，包括 subset。","ox":["漏咗 (40 70)。","正確（slide 6 customer 2）。","漏咗 (40)、(70)。","60 唔 frequent，要刪。"],"kw":"all large itemsets contained in the transaction","trap":"淨係寫最大嗰個 itemset。","long":"2025 g 6 分：要包括 (Electric bus, Library) 呢類 multi-item litemset。"},
+{"t":"min_sup","s":"<p>There are 4 customers and min_sup = 35%. A sequence is frequent if it is supported by at least …</p>","o":["1 customer","2 customers","3 customers","4 customers"],"a":1,"why":"0.35 × 4 = 1.4 → 向上取整 = 2。","ox":["1/4 = 25% &lt; 35%。","2/4 = 50% ≥ 35%。","多咗。","多咗。"],"kw":"⌈min_sup × N⌉","trap":"向下取整做 1。","long":"答 transformation 題前先寫呢句，交代 litemset 要 ≥ 2 customers。"},
+{"t":"Counting","s":"<p>How many 2-sequences can be extracted from the customer ⟨(a, b)(c, d, e)⟩?</p>","o":["5","6","10","21"],"a":3,"why":"(2² − 1) × (2³ − 1) = 3 × 7 = 21。","ox":["5 ＝ 2 + 3，只係數咗 items。","2 × 3，漏咗 multi-item subsets。","C(5,2)，當咗每個 item 係一個 transaction。","正確。"],"kw":"∏(2^|t| − 1)","trap":"用 C(n,k) 計 multi-item transactions。","long":"2025 f 同一做法：R001 7 × 3 = 21。"},
+{"t":"Counting","s":"<p>A customer has only 2 transactions. How many 3-sequences can be extracted?</p>","o":["0","1","3","Depends on the number of items"],"a":0,"why":"3-sequence 要 3 個唔同 transaction。","ox":["正確（2025 e）。","錯。","錯。","Item 再多都冇用，transaction 唔夠。"],"kw":"k &gt; number of transactions ⇒ 0","trap":"以為一個 transaction 入面嘅 items 可以拆開做唔同 elements。","long":"寫：A 3-sequence needs itemsets from 3 different transactions; the customer has only 2, so the answer is 0."},
+{"t":"期中 A3","s":"<p>Let S be a frequent k-sequence (k &gt; 1). Which statements about its (k−1)-subsequences are true?</p>","o":["S has exactly k distinct (k−1)-subsequences, regardless of its content.","Every (k−1)-subsequence of S must be frequent.","A (k−1)-subsequence of S can be infrequent.","⟨A B A B A⟩ has exactly 5 distinct 4-subsequences.","⟨A A A⟩ has exactly 3 distinct 2-subsequences."],"a":[1,3],"why":"Apriori principle：全部 frequent；但 distinct 數目視乎有冇重複。","ox":["有重複就少過 k，例如 ⟨A A A⟩。","Apriori principle。","違反 Apriori principle。","BABA、AABA、ABBA、ABAA、ABAB，5 個都唔同。","只得 ⟨A A⟩ 1 個。"],"kw":"downward closure；distinct ≤ k","trap":"「exactly」同「regardless」呢類絕對字眼通常係錯。","long":"列 sub-sequences 題（2023 a）要減重複。"},
+{"t":"Join/prune","s":"<p>Which statements about candidate generation in AprioriAll are true?</p>","o":["Joining ⟨1 2 3⟩ and ⟨1 2 4⟩ can produce both ⟨1 2 3 4⟩ and ⟨1 2 4 3⟩.","Pruning requires one scan of the customer database.","A candidate is pruned if any of its (k−1)-subsequences is not in L_{k−1}.","Candidates surviving pruning are guaranteed to be frequent.","Order of elements does not matter when joining sequences."],"a":[0,2],"why":"Join 要兩個次序都砌；prune 用 Apriori principle，唔使掃 DB。","ox":["Slide 10：abcd 同 abdc 都由 abc、abd 出。","Prune 只係查 L_{k−1}。","正確定義。","仲要掃 DB 數 support。","Sequence 次序好重要。"],"kw":"self-join + pruning；order matters","trap":"以為 prune 完就一定 frequent。","long":"Drill D4 做法：先列 join 結果，再逐條寫邊個 (k−1)-subsequence 唔喺 L_{k−1}。"},
+{"t":"Rules","s":"<p>How many sequential association rules can be formed from a frequent 5-sequence?</p>","o":["4","5","30","31"],"a":0,"why":"只可以按次序一刀切：k − 1 = 4 條。","ox":["正確。","多咗。","2⁵ − 2，係 non-sequential 5-itemset 嘅數。","錯。"],"kw":"S_f ⇒ S_l, k−1 cuts","trap":"同 L2 嘅 2^k − 2 撈亂（期中 A2 係 itemset）。","long":"寫出每條 rule 同 conf = support(S)/support(S_f)。"},
+{"t":"Rules","s":"<p>For rule ⟨B O⟩ ⇒ ⟨H⟩, the confidence equals …</p>","o":["support(⟨B O H⟩) / support(⟨H⟩)","support(⟨B O H⟩) / support(⟨B O⟩)","support(⟨B O⟩) / support(⟨B O H⟩)","support(⟨B O H⟩) / (support(⟨B O⟩) × support(⟨H⟩))"],"a":1,"why":"分母係前半段 S_f。","ox":["分母錯。","正確。","反轉咗。","呢個係 interest（lift）。"],"kw":"conf = sup(S) / sup(S_f)","trap":"D 係 interest，唔係 confidence。","long":"2023 d：conf 66.7%、interest 1.11。"},
+{"t":"T/F","s":"<p>⟨(3)(5)⟩ is contained in ⟨(3 5)⟩.</p>","o":["True","False"],"a":1,"why":"兩個 element 要喺兩個唔同、有先後嘅 transaction。","ox":["錯。","正確（slide 11 例子：No）。"],"kw":"different transactions","trap":"以為 items 齊就得。","long":"2024 e：0002 同一時段去 Phuket、Tokyo、Seoul，唔支持 ⟨(Phuket, Tokyo)(Seoul)⟩。"},
+{"t":"Maximal","s":"<p>A frequent sequence is maximal if …</p>","o":["it has the highest support","it is not contained in any other frequent sequence","it is the longest sequence in the database","it contains all frequent items"],"a":1,"why":"Slide 11 Definition 2。","ox":["同 support 無關。","正確。","唔一定最長，例如 ⟨4 5⟩ 都係 maximal。","錯。"],"kw":"not contained in any other sequence","trap":"以為只得一條 maximal。","long":"Step 5：由最長開始，刪走佢嘅 sub-sequences。"},
+{"t":"Applications","s":"<p>In intra-stock data mining, which ARM is used and what is a customer?</p>","o":["Non-sequential ARM; each time window is a customer","Sequential ARM; each stock is a customer","Sequential ARM; each trading day is a customer","Non-sequential ARM; each stock is an item"],"a":1,"why":"Slide 31：每隻股 ＝ customer，每日升跌 ＝ item／transaction。","ox":["呢個係 inter-stock（time window ＝ transaction）。","正確。","日子係 transaction 唔係 customer。","Inter-stock 先用 non-sequential。"],"kw":"intra = sequential；inter = non-sequential","trap":"Intra／inter 掉轉。","long":"2022 Q3 類題：講清楚 transaction、item、customer 各係乜。"},
+{"t":"Multi-level","s":"<p>Which are true about uniform vs reduced minimum support in multi-level ARM?</p>","o":["Uniform support uses the same min_sup at every level.","With uniform support set too high, low-level associations may be missed.","Reduced support uses a higher min_sup at lower levels.","With uniform support set too low, too many high-level associations are generated.","Lower-level items usually have higher support than their ancestors."],"a":[0,1,3],"why":"Slide 18–20。","ox":["定義。","Skim milk 4% 被 5% 過濾（slide 19）。","Reduced ＝ 較<b>低</b>。","Slide 18 cons。","低層 support 通常較低。"],"kw":"uniform vs reduced support","trap":"C 同 E 掉轉方向。","long":"答：low-level items occur less frequently, so a reduced min_sup at lower levels avoids missing them."}
+]</script></div>
+
+<h2 id="short">八、短答題</h2>
+<div class="practice"><span class="src">短答 S1</span>
+<p class="q">Why is the support of a sequential pattern counted by customers instead of transactions?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>Pattern 係「一個人嘅習慣」→ 用人計。</li><li>一個 sequence 跨越好多個 transaction，用 transaction 計冇意義。</li><li>同一個人重複只計一次。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>A sequential pattern describes the behaviour of a customer over time, and its elements span several transactions of the same customer. Hence support is defined as the fraction of customers whose customer sequence contains the pattern; a customer is counted once no matter how many times the pattern occurs (L3 slide 4).</div>
+<div class="mark"><b>評分重點</b><ul><li>提到 spans multiple transactions ＋ count each customer once。</li></ul></div></div></details></div>
+
+<div class="practice"><span class="src">短答 S2</span>
+<p class="q">What is the purpose of the transformation phase?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>每個 transaction → 包含嘅 large itemsets 嘅 ID。</li><li>刪走 infrequent items／transactions。</li><li>Sequence phase 只處理 ID，數 containment 快好多。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>The transformation phase replaces each transaction by the set of all large itemsets it contains (each mapped to an integer ID), and drops transactions containing no large itemset. Each itemset can then be treated as a single entity, so the sequence phase only needs to test containment of IDs, which makes counting candidate sequences much faster.</div></div></details></div>
+
+<div class="practice"><span class="src">短答 S3</span>
+<p class="q">Compare non-sequential ARM (Apriori) and sequential ARM (AprioriAll).</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="tw"><table><tr><th></th><th>Apriori（L2）</th><th>AprioriAll（L3）</th></tr>
+<tr><td>Pattern</td><td>Itemset（同一個 transaction，冇次序）</td><td>Sequence（多個 transactions，有次序）</td></tr>
+<tr><td>Support</td><td>Fraction of transactions</td><td>Fraction of customers</td></tr>
+<tr><td>Candidate join</td><td>次序無所謂</td><td>次序要保留，⟨…c d⟩ 同 ⟨…d c⟩ 都要砌</td></tr>
+<tr><td>Rules from size k</td><td>\(2^k-2\)</td><td>\(k-1\)</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>Both use the Apriori principle and level-wise candidate generation (join and prune). Apriori mines itemsets within single transactions and counts support over transactions; AprioriAll mines ordered sequences of itemsets across a customer's transactions, counts support over customers, and must keep the temporal order when generating candidates and rules.</div></div></details></div>
+
+<div class="practice"><span class="src">短答 S4</span>
+<p class="q">What is a maximal sequence? Why is the maximal phase optional?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>A frequent sequence is maximal if it is not contained in any other frequent sequence. The maximal phase removes all non-maximal sequences to give a compact result, but it is optional because all frequent sequences (including the non-maximal ones) are needed when computing the confidence of sequential rules, e.g. support(⟨1 2⟩) for the rule 1 2 ⇒ 3 4.</div></div></details></div>
+
+<div class="practice"><span class="src">短答 S5（2022 Q1 風格）</span>
+<p class="q">How can sequential association rule mining be applied to stock price movement data?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>For intra-stock mining, each stock is treated as a customer and each trading day's movement (Up / Down / Level) as a transaction (item), so sequential patterns such as ⟨Up, Up, Down⟩ can be mined. For inter-stock mining, each time window is a transaction and the behaviours of different stocks in that window (e.g. candlestick patterns OHCL, OLCL) are the items, using non-sequential association rules.</div></div></details></div>
+
+<h2 id="faq">九、常見疑問</h2>
+<dl class="faq">
+<dt>Q1. Largest itemset size 點解唔使理 min_sup？</dt>
+<dd>題目話 min_sup 未知但 &gt; 0%，即係最壞情況每個出現過一次嘅 itemset 都 frequent，所以答案 ＝ 最大嗰個 transaction 嘅 item 數。如果題目畀咗 min_sup（例如 50%），就要計返 litemsets（2025 c 嗰種）。</dd>
+<dt>Q2. 同一個 customer 有兩個 transaction 包含 pattern，support 加 2 嗎？</dt>
+<dd>唔加。每個 customer 最多計 1 次。</dd>
+<dt>Q3. ⟨O O⟩、⟨PY PY⟩ 呢類重複 element 算唔算 sub-sequence？</dt>
+<dd>算。兩個 element 喺兩個唔同時間嘅 transaction 就得。期中官方答案都列咗 ⟨PY → PY⟩。T2 就係講點樣改 AprioriAll 容許呢種重複。</dd>
+<dt>Q4. Transformation 一定要列 subset 嗎？</dt>
+<dd>要。Slide 6 customer 2 嘅 (40 60 70) 變 {(40), (70), (40 70)}。如果所有 litemsets 都係 single item，就逐個 item 換 ID，刪 infrequent 嘅。</dd>
+<dt>Q5. Transformation 之後冇嘢剩嘅 transaction 點算？</dt>
+<dd>直接刪走。如果整個 customer 冇嘢剩，佢唔支持任何 sequence，但 customer 總數（分母）唔變。</dd>
+<dt>Q6. ID 一定要跟 slide 嘅次序 map 嗎？</dt>
+<dd>唔使。寫清楚你嘅 mapping table，前後一致就得。</dd>
+<dt>Q7. 「(Phuket, Tokyo) ⇒ Seoul」同「Beijing Osaka ⇒ Hamburg」有咩分別？</dt>
+<dd>括號 ＝ 同一個 transaction 嘅 itemset；空格／箭咀 ＝ 唔同 transactions 嘅先後。2024 e 兩種讀法啱啱好都係 conf 50%，但最好寫低 assumption。</dd>
+<dt>Q8. Interest 點計？</dt>
+<dd>同 L2 一樣：$$\text{interest}=\frac{\text{support}(S)}{\text{support}(S_f)\times\text{support}(S_l)}=\frac{\text{conf}}{\text{support}(S_l)}$$&gt; 1 正相關，&lt; 1 負相關。</dd>
+<dt>Q9. 「List TWO frequent 2-sequences」要唔要 show steps？</dt>
+<dd>題目話 NOT required，但寫埋支持嘅 customer IDs（例如 R001、R004）可以證明你冇亂估，而且好快。</dd>
+<dt>Q10. 期中 multi-select 計分點計？</dt>
+<dd>揀啱一個 +1、揀錯一個 −1、每題最低 0。唔肯定嘅選項唔揀好過亂揀。</dd>
+<dt>Q11. L3 下半部（multi-level、quantitative、spatial）會唔會考長題？</dt>
+<dd>2022–2025 B1 都冇考。Revision class 只列 non-sequential 同 sequential ARM，所以當 Section A 概念題溫：uniform vs reduced support、intra vs inter-stock、transaction／item／customer 點定義。</dd>
+</dl>

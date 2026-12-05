@@ -1,0 +1,172 @@
+L3|2|Mining Sequential Patterns
+三個例子：Disney+ 睇完 Avengers 再睇 Infinity War、Endgame；恒指 Up → Level → Up → Down；讀 Finance News → Headline → Entertainment。
+共通點：有先後次序，所以唔係 L2 嗰種「一齊買」。
+Objective：喺 customer transactions database D 搵晒 support ≥ user-specified minimum support 嘅 sequential patterns。
+L3|3|What is sequential pattern mining about?
+計 frequent sequences（對比 non-sequential ARM 計 frequent itemsets）。
+每個 transaction 有 customer-id、transaction-time、items；假設同一個 customer 唔會有兩個 transaction 喺同一時間。
+Sequence 寫做 ⟨s1, s2, …, sn⟩，si 係第 i 個 itemset（紅字：not item!）。
+例子：先買 Smart Phone &amp; Phone Case（同一個 itemset），再買 Smart Watch，再買 Balance Wheel and Drone。
+L3|4|Sequential Pattern Mining: Overview
+左表 Transaction DB D（10 行），右表 sequential version：5 個 customer sequences，例如 customer 2 ＝ ⟨(10 20),(30),(40 60 70)⟩。
+min_sup 25% 搵到 ⟨(30),(90)⟩ 同 ⟨(30),(40 70)⟩。
+⟨(30),(90)⟩：customer 1、4 都係先買 30 後買 90 → 2 人 ≥ 25%。
+紅字重點：support ＝ fraction of total customers（not transactions）。
+L3|5|Sequential Association Rule Mining Steps
+1 Sort：customer-id 做 major key、transaction-time 做 minor key。
+2 Frequent itemset：用 Apriori 搵 large itemsets L；3 Transformation：⟨s1…sn⟩ ⇒ ⟨l1, l3, …, ln⟩。
+4 Sequence：AprioriAll（AprioriSome、DynamicSome 唔使識）；5 Maximal（optional）：由最長 k 開始刪走 sub-sequences。
+考試「step 3」＝ Transformation phase。
+L3|6|An Example（step 1–3）
+Step 1：D' ＝ 5 條 customer sequences。Step 2（min_sup 25%）：(30)(40)(70)(40 70)(90) map 做 1–5；support 用 customer 計（† 註）。
+Step 3：customer 2 嘅 (40 60 70) 變 {(40),(70),(40 70)} → {2,3,4}；(10 20) 冇 large itemset 所以消失。
+Customer 4 ⟨(30),(40 70),(90)⟩ → ⟨{1}{2,3,4}{5}⟩；customer 3 ⟨(30 50 70)⟩ → ⟨{1,3}⟩。
+考試 transformation 就係抄呢個表嘅格式。
+L3|7|AprioriAll Algorithm
+L1 ＝ frequent 1-itemsets（即 litemsets）；k 由 2 開始。
+每一輪：Ck 由 L(k−1) 產生 → 逐個 customer sequence c 數 Ck 入面被 c 包含嘅 candidates → 留低 ≥ min_sup 嘅做 Lk。
+L(k−1) 空咗就停，return 所有 Lk 嘅聯集 F。
+同 L2 Apriori 結構一樣，分別在於數嘅係 sequence containment。
+L3|8|An example for step 4: Sequence Phase
+5 條已 transform 嘅 customer sequences（同 slide 6 唔同），min_sup 40% → ≥ 2 人。
+L1 → L2（9 個）→ L3（5 個）→ C4 before pruning 4 個 → L4 只有 ⟨1 2 3 4⟩（support 2）。
+C4 嘅 ⟨1 2 4 3⟩、⟨1 3 4 5⟩、⟨1 3 5 4⟩ 被 prune 或者唔夠 support。
+黃框：maximal sequences ＝ {⟨1 2 3 4⟩, ⟨1 3 5⟩, ⟨4 5⟩}。
+L3|9|How to generate candidate sequences?
+同 non-sequential 差唔多，但紅字提醒：be mindful of the order!
+Step 1 self-join：p、q 頭 k−2 個 itemset 一樣，就砌 p 嘅全部 ＋ q 嘅最後一個。
+Step 2 pruning：c 嘅任何一條 (k−1)-subsequence 唔喺 L(k−1) 就由 Ck 刪走。
+L3|10|Example of Generating Candidates
+L3 ＝ {abc, abd, acd, ace, bcd}。
+Join：abc + abd → abcd、abdc；acd + ace → acde、aced（橙色係「掉轉次序」嗰個）。
+Prune：abdc（adc/bdc 唔喺 L3）、acde（ade/cde）、aced（aed/ced）全部刪 → C4 ＝ {abcd}。
+L3|11|Essential Definitions for Phase 5: Maximal Phase
+Definition 1（containment）：⟨a1…an⟩ contained in ⟨b1…bm⟩ 如果有 i1 &lt; i2 &lt; … &lt; in 令 a1 ⊆ b_i1 … an ⊆ b_in。
+⟨(3),(4 5),(8)⟩ in ⟨(7),(3 8),(9),(4 5 6),(8)⟩ → Yes；⟨(3),(5)⟩ in ⟨(3 5)⟩ → No。
+Star Wars 例子：先租 (3) 再租 (5) 同一次過租 (3 5) 意思唔同。
+Definition 2：s 唔被任何其他 sequence 包含 → maximal。
+L3|12|Forming the Sequential Association Rules
+用 min_conf 判斷 rule 夠唔夠 strong。
+每條 frequent sequence S 分成兩段 Sf、Sl，rule R：Sf ⇒ Sl；conf ＝ support(S)/support(Sf)。
+⟨1 2 3 4⟩ 只可以砌 1 ⇒ 2 3 4、1 2 ⇒ 3 4、1 2 3 ⇒ 4。
+1 3 ⇒ 2 4、1 2 4 ⇒ 3 唔得：temporal order 被打亂。
+L3|14|Multiple-Level/Generalized Association Rules
+Items 有 hierarchy：Food → milk／bread → skim／2% → Fraser／Sunset。
+低層 item 嘅 support 通常較低。
+唔同層次嘅 rule 都有用，例如 2% milk → wheat bread、2% milk → bread。
+兩種方法：multilevel association rules、generalized association rules（GAR）。
+L3|15|Redundancy Problem
+milk ⇒ wheat bread [8%, 70%] 係 2% milk ⇒ wheat bread [2%, 72%] 嘅 ancestor。
+第二條 rule 係 redundant：佢嘅 support／confidence 同由 ancestor 估出嚟嘅「expected」值差唔多。
+即係低層 rule 冇提供新資訊。
+L3|16|Mining Generalized Association Rules - Algorithm Basic
+做法：將每個 transaction 加晒 item 嘅 ancestors，變成 extended transaction T'，再跑 Apriori。
+例子 hierarchy：Clothes → Outerwear（Jackets、Ski Pants）、Shirts；Footwear → Shoes、Hiking Boots。
+右表：6 個原始 transactions（Shirt、Jacket + Hiking Boots…）。
+L3|17|Algorithm Basic（例子結果）
+Extended transactions：例如 200 ＝ Jacket, (Outerwear, Clothes), Hiking Boots, (Footwear)。
+min_sup 30%、min_conf 60%：frequent itemsets 包括 {Outerwear, Hiking Boots}、{Clothes, Footwear} 等。
+Rules：{Hiking Boots} ⇒ {Outerwear} conf 100%；{Outerwear} ⇒ {Footwear} conf 66%。
+L3|18|Uniform Support vs Reduced Support
+Uniform：每層同一個 min_sup；好處係只得一個 threshold，ancestor 唔夠 support 嘅 item 唔使理。
+壞處：threshold 太高 → 漏低層 associations；太低 → 高層 associations 太多。
+Reduced：低層用較低 min_sup，策略好多，視乎應用。
+L3|19|Uniform Support（例子）
+Level 1、Level 2 都係 min_sup 5%。
+Milk 10% ✓、2% Milk 6% ✓，Skim Milk 4% 被過濾（紅色虛線框）。
+示範 uniform support 點樣漏咗低層 item。
+L3|20|Reduced Support（例子）
+Level 1 min_sup 5%，Level 2 降到 3%。
+2% Milk 6%、Skim Milk 4% 都保留。
+L3|21|Multi-Dimensional Association
+Single-dimensional：buys(X, milk) ⇒ buys(X, bread)。
+Inter-dimension：age ∧ occupation ⇒ buys（冇重複 predicate）；hybrid-dimension：age ∧ buys(popcorn) ⇒ buys(coke)（buys 重複）。
+Categorical attribute：有限值、冇次序；quantitative attribute：數值、有次序。
+L3|22|Mining Quantitative Associations
+數值 attribute（age、salary）三種處理：static discretization（預設 concept hierarchy）、dynamic discretization（按 data 分佈）、clustering（distance-based）。
+同 P7 嘅 discretization／binning 有關。
+L3|23|Quantitative Association Rules
+Numeric attributes 動態 discretize，令 rule 嘅 confidence 或 compactness 最大。
+2-D rule：A_quan1 ∧ A_quan2 ⇒ A_cat；將相鄰格仔 cluster 埋做一條較 general 嘅 rule。
+例子：age 34–35 ∧ income 30–50K ⇒ buys high resolution TV（右邊格仔圖打交叉位）。
+L3|24|Spatial Association Analysis
+Spatial rule A ⇒ B [s%, c%]，A、B 係 spatial 或 non-spatial predicates。
+Predicate 種類：topological（intersects、overlaps、disjoint）、orientation（left_of、west_of）、distance（close_to、within_distance）。
+例子：is_a(x, large_town) ∧ intersect(x, highway) ⇒ adjacent_to(x, water) [7%, 85%]。
+L3|26|What is the main contribution of association rule mining?
+ARM 基本上係統計技術，冇乜「智能」。
+但提供咗大型 database 嘅 efficient 方案：善用有限 RAM 處理大量 candidate itemsets。
+最大貢獻：easy and flexible to apply，幾乎任何 database 都用得。
+L3|27|How is association rule mining applied?
+三條問題：transaction 係乜？item 係乜？customer 係乜（sequential 先要）？
+紅框：data scientist 要夠 creative 去定義呢三樣。
+長題（2022 Q3、應用題）就係考你點定義。
+L3|28|Mining Associations in Image Data
+一幅圖 ＝ transaction；一個 image feature（例如顏色）＝ item；一串時裝設計圖 ＝ customer。
+例子：is(Jacket color, orange) ∧ is(T-shirt color, white) ⇒ is_for(fashion, teenages) [20%, 85%]。
+特別之處：要數出現次數（唔只係有冇），仲要空間關係（藍色喺白色上面）。
+L3|29|Mining the SARS Data
+表：各區有確診個案嘅大廈數目，按日期。
+標註：每一欄（日期）＝ a transaction；每格（區）＝ an item；每一行（一個區）＝ a customer。
+L3|30|Mining Time-Series and Sequence Data
+IBM、MSFT、INTC 股價時間序列圖。
+每條線 ＝ a customer；線上某段走勢 ＝ an item。
+L3|31|Stock Time Series Data Mining
+兩類：intra-stock 同 inter-stock data mining。
+Intra-stock：每隻股 ＝ customer（sequential analysis），每次價格變動 ＝ transaction／item，例如 MSFT：Go-up, Go-down, Go-up…
+可以搵出「Go-up, Go-up, then Go-down」呢類 frequent sequence。
+L3|32|Stock Time Series Data Mining (cont.)
+Inter-stock：每個 time window ＝ transaction，用 non-sequential rules。
+同一 window 內唔同股票嘅表現 ＝ items，可以用 candlestick（OHCL、OLCL）描述。
+例子 TID#1：MSFT OHCL、IBM OLCL、INTC OLCH。
+L3|33|Inter-stock data mining（圖）
+同一張股價圖，綠色直框 ＝ 每個 time window ＝ 一個 transaction。
+同 slide 30 對比：slide 30 係每條線一個 customer，呢度係每個時間窗一個 transaction。
+L3|34|General time series data mining
+Stock 嘅概念可以搬去其他 time series：power consumption（intra／inter-building）、weather（intra／inter-location）、motion sensing（intra／inter-object）。
+下面人形骨架圖 t=1…10 係 motion sensing 例子。
+L3|35|Summary
+ARM 係 database community 對 KDD 最重要嘅貢獻之一，有大量 paper。
+研究方向：spatial、multimedia、time series data 嘅 association analysis。
+PP25|2|2025 B1：Smart city resident activity
+7 行、4 個 residents（R001–R004），每行 ＝ 一個 week 嘅設施。
+(a)(b) 各 2 分、(c) 2 分、(d) 3 分、(e) 2 分、(f) 3 分、(g) transformation 6 分（分數最高）。
+答案見下面逐部分示範。
+PP24|2|2024 B1：Tourist city visits
+4 個 tourists，每行 ＝ 一個 3 個月時段，0002 同一時段去咗 4 個城市。
+(a)–(e) 每部分 4 分；(d) 用 min_sup 35%，(b) 用 50%。
+(e) (Phuket, Tokyo) ⇒ Seoul：括號 ＝ 同一時段。
+PP23|2|2023 B1：Tourist city sequences
+5 個 tourists，每個城市一格，用 → 連住，所以每個 itemset 只有 1 個 item。
+(a) 列晒 30003 嘅 sub-sequences 6 分；(d) support、confidence、interest 6 分。
+(c) transformation 用 min_sup 35%（≥ 2 人）。
+PP22|3|2022 Q1(b)：Stock investment dataset
+4 個 investors，每行 ＝ 一個 trading week 嘅買賣。
+(i) largest itemset + longest sequence 4 分；(ii) 兩個 frequent 2-sequences 4 分；(iii) 0004 嘅 4-sequences 5 分（要 show 點計）。
+MX|2|期中 Paper X：Part A A1–A3
+A1、A2 係 non-sequential（屬 P1）；A3 係呢頁：frequent k-sequence 嘅 (k−1)-subsequences。
+紅字官方答案 A3 ＝ C, E；key takeaway：全部 frequent，但重複 element 令 distinct 數目可以少過 k。
+MX|5|期中 Paper X：B2 題目 + (a) 官方答案
+5 個 customers 嘅課程 sequence，每格一個課程。
+(a) 30002 ＝ PY → WD → BA → PY → ML：官方話唔使列晒，要講每個長度 C(5,k) 再減重複（PY 出現兩次）。
+紅字列咗 length 1（4 個）同 length 2（9 個），包括 ⟨PY → PY⟩。
+MX|6|期中 Paper X：B2 (a) 續、(b)、(c) 官方答案
+Length 3 有 10 個、length 4 有 5 個、length 5 有 1 個。
+(b) largest itemset size 1、longest sequence length 6（30003）。
+(c) WD → ST → BA → ML → BA → ML 刪走 ST → ⟨{2}{3}{4}{3}{4}⟩。
+T2A|1|T2 FAQ ARM II：題目 + Sort／Litemset phase
+5 個 customers（David、John、Peter、Aaron、Leon），min_sup 25%、min_conf 50%。
+要改 AprioriAll 容許 itemset 重複出現。
+Litemsets：(30)→1、(50)→2、(70)→3、(30 50)→4。
+T2A|2|T2 FAQ ARM II：Transformation、Sequence phase、Rules
+Transformed：David ⟨{1,2,4}{2}{3}⟩、Aaron ⟨{1}{1,2,4}{3}{2}⟩ 等。
+Sequence phase 表包括 ⟨1 1⟩、⟨2 2⟩ 呢類重複 candidates；唯一 frequent 4-sequence ＝ ⟨1 2 3 2⟩。
+Rules：12 ⇒ 32、123 ⇒ 2 conf 66.7% strong；1 ⇒ 232 conf 40% 唔係。
+Q2|1|Quiz 2 Q1–Q2（附解釋）
+Q1 答 D：frequent sequence 由 frequent items／sequences 組成；infrequent sequence 都可以由 frequent itemset 組成。
+Q2 答 A：⟨B F K C⟩ 嘅 B、F、K、C 係 itemsets，可以有 5 個或以上 items；{B F K C} 就啱啱 4 個 items。
+C 錯：sequence 唔會自動包含 itemsets 嘅 subsets。
+Q2|2|Quiz 2 Q3（附解釋）＋ 統計
+Q3 答 E（B 同 C）：⟨B⟩、⟨F C⟩ 包含喺 ⟨B F K C⟩，所以一定 frequent。
+⟨B C K⟩ 次序唔啱，唔包含。
+下面幾幅係全班作答統計截圖，溫書唔使理。
