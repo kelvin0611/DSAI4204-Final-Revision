@@ -1,0 +1,151 @@
+L4|2|Classification vs. Regression
+Classification：預測 categorical class labels，用 training set 建 model 再分類新 data。
+Regression：model 連續數值函數，預測 unknown／missing values，例如樓價。
+兩者都係 prediction；應用：credit approval、target marketing、medical diagnosis、price prediction。
+L4|3|Classification—A Two-Step Process
+Model construction：每個 tuple 有 class label，用 training set 建 model（rules、tree、formula）。
+Model usage：用 test set 估 accuracy（分啱嘅百分比），再分類未來／未知 objects。
+Test set 要同 training set 獨立，否則會 over-fitting。
+L4|4|Model Construction（例子）
+Training data（NAME、RANK、YEARS、TENURED）經 classification algorithm（例如 ID3）。
+得出 classifier：IF rank = 'professor' OR years &gt; 6 THEN tenured = 'yes'。
+下面箭咀標住 TENURED 一欄 ＝ class labels。
+L4|5|Model Usage（例子）
+用 testing data（Tom、Merlisa、George、Joseph）核對 classifier 嘅準確度。
+再用落 unseen data：(Jeff, Professor, 4) → Tenured? Yes。
+L4|6|Different Types of Data
+Seen data ＝ historical：training（建 model）同 testing（驗證，建 model 時冇見過）。
+Unseen data ＝ 現在同未來嘅 data，即 model 實際應用。
+Revision class 問：training、testing、unseen 邊個 performance 最重要？→ unseen。
+L4|7|Supervised vs. Unsupervised Learning
+Supervised（classification）：training data 有 label，新 data 按 training set 分類。
+Unsupervised（clustering）：冇 label，目標係搵出 data 入面嘅 classes／clusters。
+L4|8|Issues：Data preparation
+Data cleaning：減 noise、處理 missing values。
+Relevance analysis（feature selection）：刪走 irrelevant 或 redundant attributes。
+Data transformation：generalize 或 normalize（詳見 P7）。
+L4|9|Issues：Evaluating methods
+Predictive accuracy；speed and scalability（建同用 model 嘅時間）。
+Robustness（noise、missing values）；scalability（disk-resident databases）。
+Interpretability；goodness of rules（tree size、rules 嘅 compactness）。
+L4|11|Classification by Decision Tree Induction
+結構：flow-chart；internal node 測 attribute、branch 係結果、leaf 係 class label 或 class distribution。
+生成兩階段：tree construction（由 root 開始遞迴分）、tree pruning（剪走反映 noise／outlier 嘅 branch）。
+使用：將 unknown sample 嘅 attribute 值沿樹測試。
+L4|12|Training Dataset（Quinlan ID3 例子）
+14 筆：age（≤30、31…40、&gt;40）、income、student、credit_rating → buys_computer。
+9 yes、5 no → I(9,5) = 0.940（slide 19 用）。
+L4|13|Output: A Decision Tree for buys_computer
+Root = age；≤30 再問 student；31…40 直接 yes；&gt;40 再問 credit rating。
+Leaf：no、yes、yes、no、yes。
+L4|14|Extracting Classification Rules
+用 IF-THEN rules 表達；每條 root→leaf 路徑一條 rule，路徑上 attribute-value 用 AND 連。
+Leaf 係 class prediction；rules 易明。
+例子 5 條：IF age ≤ 30 AND student = no THEN buys_computer = no 等。
+L4|15|Algorithm for Decision Tree Construction
+Greedy、top-down recursive divide-and-conquer；attributes 要 categorical（連續要先 discretize）。
+用 heuristic／statistical measure（information gain）揀 test attribute。
+停止：全部同一類；冇 attribute 剩（majority voting）；冇 sample 剩。
+L4|16|Attribute Selection Measure
+Information gain（ID3／C4.5）：假設 attributes categorical，可改用於連續。
+Gini index（IBM IntelligentMiner）：假設連續，要搵 split values（可能要 clustering），可改用於 categorical。
+L4|17|Information Gain (ID3/C4.5)
+揀 information gain 最高嘅 attribute。
+兩類 P、N：I(p,n) = −p/(p+n) log₂ p/(p+n) − n/(p+n) log₂ n/(p+n)。
+右邊圖：I 對 p 嘅曲線，一半一半最高（= 1）。
+L4|18|Information Gain in DT Construction
+用 A 將 S 分成 {S1 … Sv}，Si 有 pi 個 P、ni 個 N。
+E(A) = Σ (pi + ni)/(p + n) × I(pi, ni)（加權）。
+Gain(A) = I(p, n) − E(A)。
+L4|19|Attribute Selection by Information Gain Computation
+I(9,5) = 0.940；age 表：≤30 (2,3) 0.971、31…40 (4,0) 0、&gt;40 (3,2) 0.971。
+E(age) = 5/14·I(2,3) + 4/14·I(4,0) + 5/14·I(3,2) = 0.694 → Gain(age) = 0.246。
+Gain(income) 0.029、student 0.151、credit 0.048 → 揀 age 做 root。
+L4|20|Avoid Overfitting
+樹 overfit：太多 branch 反映 noise／outliers → unseen samples accuracy 差。
+Prepruning：goodness measure 低過 threshold 就停（threshold 難揀）。
+Postpruning：先生 fully grown tree 再剪，用另一份 data 揀最好嘅 pruned tree。
+L4|21|Thinking time
+Q1：加一筆 record 令 training accuracy &lt; 100%？→ 加一筆 attribute 一樣但 class 唔同嘅（矛盾）。
+Q2：training data 分唔到 100% 點提升？→ 更好嘅 feature engineering、ensemble（P4）。
+期中 B3(e) 就係考 Q1 嘅諗法。
+L4|22|Classification in Large Databases
+目標：millions of examples、hundreds of attributes，速度合理。
+點解用 decision tree：學得快、可轉成簡單 rules、可以用 SQL、準確度同其他方法相若。
+L4|24|How to generalize decision tree for regression task?
+過渡 slide：Regression Tree 或 CART（Classification And Regression Tree）。
+問題：decision tree 點樣推廣去預測數字？答案就係下面幾張 slide 講嘅 regression tree。
+L4|25|Regression Tree for Regression Tasks
+相同：程序同 classification tree 差唔多，試好多 split 揀 impurity 最低。
+唔同：leaf 係連續值；預測 ＝ 相關 branch 嘅 target 平均（對比 majority voting）。
+Impurity ＝ sum of squared deviations from leaf mean；performance 用 RMSE。
+L4|26|Regression Tree: Decision Tree for Regression
+Play Tennis regression problem：target 係 Hours Played（數字）。
+右邊樹：Outlook → Sunny 再分 Windy、Overcast 46.3、Rainy 再分 Temp；leaf 係平均時數。
+下面黃色表係對應嘅 classification 版本（Class P／N）。
+L4|27|How to construct the Regression Tree?
+Hours Played 14 個值：n = 14、average 39.8、SD = √(Σ(x − x̄)²/n) = 9.32、CV = S/x̄ = 23%。
+SD 用嚟揀 branch；CV 用嚟決定停唔停；average 係 leaf 嘅值。
+留意 SD 除 n（population）。
+L4|28|From information gain to deviation reduction
+兩個 attribute 嘅 SD：S(T, X) = Σ P(c) S(c)。
+Outlook：Overcast 3.49（4）、Rainy 7.78（5）、Sunny 10.87（5）→ S = 4/14·3.49 + 5/14·7.78 + 5/14·10.87 = 7.66。
+L4|29|Standard Deviation Reduction (SDR)
+四個 attribute 各自嘅 SD 表：SDR(Outlook) = 1.66、Temp 0.17、Humidity 0.28、Windy 0.29。
+SDR(T, X) = S(T) − S(T, X)；例：9.32 − 7.66 = 1.66。
+L4|30|Constructing Regression Tree Based on SDR
+揀 SDR 最大嘅 attribute（Outlook）做 root，按 Sunny／Overcast／Rainy 分組。
+每組再用停止條件繼續分，最後得右下嘅樹（leaf 係平均值）。
+L4|31|Take-home messages
+Decision tree 喺 data analytics 同 ML 都好流行；DT／CART 易明、透明。
+Feature engineering 做得好，簡單 model 都有好表現；ML 方面可以用 Random Forest、XGBoost。
+L4|32|An Extension：Random Forest
+好多棵樹（tree 1 … tree 500），每棵用唔同 data subset 訓練，最後 majority voting。
+下面圖：單棵樹嘅分界好粗糙，forest 合埋更貼 data（詳見 P4 bagging）。
+T3A|1|T3 Q1 題目：Courier type（25 筆）
+Origin、Destination、Weight → Type（Parcel／Letter）。
+頭 20 筆 train、後 5 筆 test。
+T3A|2|T3 Q1 答案：root 同第二層
+I(10,10) = 1；Gain(Origin) = 0.17、Gain(Dest) = 0.0368、Gain(Weight) = 0.312 → root = Weight。
+Weight = Light：I(5,10) = 0.918，Gain(Origin) = 0.151。
+T3A|3|T3 Q1 答案：最終 tree 同 test accuracy
+Dest 第二層 Gain = 0.115 → Origin 揀咗；最終樹：Weight → Origin → Dest。
+5 筆 test 除咗 parcel 25 全部分啱 → 80%。
+T3A|4|T3 Q2：FRIDAY telecom usage
+(a) 4 個 attributes → depth 最多 4、最少 0。
+(b) Gain(Income) = Gain(Education) = 0.67、Age 0.46、Marital 0.08 → root 揀 Income 或 Education。
+(c) 揀 Income 嘅一套 rules。
+T3A|5|T3 Q2 (c)(d)
+另一套 rules（Income + Marital Status）。
+(d) Medium、Unknown、University、Married：兩棵樹答案唔同（High vs Low）。
+更好做法：majority voting，或按 rule 覆蓋嘅 training records 數（3 vs 2）→ High。
+T3A|6|T3 Q3：Regression tree 題目
+Table 1 恒生銀行收市價同 trend；Table 2 feature engineered：Today-3 … Today 嘅 trend → Tomorrow's Price。
+要砌 regression tree、預測 3／1、4／1、5／1，計 MAD。
+T3A|7|T3 Q3 答案：SDR 計算
+S(TP) = 0.6946（15 個值，除 n）；Today：Up 0.692（11）、Level 0.25（2）、Down 0.15（2）。
+SDR(Today) = 0.134 最大（T-1 0.076、T-2 0.047、T-3 0.092）→ root = Today。
+T3A|10|T3 Q3 答案：最終樹同 MAD
+Today = Down 104.45、Level 104.75、Up 再按 T-3、T-1、T-2 分。
+預測 104.75、105.1、104.3（或 104.45）。
+MAD 正確值係 (2.15 + 1.6 + 2.6)/3 = 2.117；答案紙寫 0.21167 少咗一個位。
+PP22|4|2022 Q2：Decision tree（股價 3 類）
+Table IV ＝ Table II：2TDB、1TDB、TD → NTD（Down／Level／Up）。
+(a) 只有 root node，用晒 7 筆 train（12 分）；(b) 分類 23、24 Mar（3 分）；(c) 用 Q1(a) 嘅 strong rules 分類（5 分）。
+框入面俾咗 I(1,2) = 0.918、I(1,2,1) = 1.5、I(2,3,2) = 1.557。
+PP24|3|2024 B2：Heart attack（3 類）
+7 個病人：Age、Resting BP、Fasting sugar → High／Slim／Low chance。
+(a) root + accuracy（12 分）；(b) 033、034 有 missing value（8 分），可以用有效方法填。
+PP25|3|2025 B2：樓價 regression tree + kNN
+8 間屋：Size、Bedrooms → Price。
+(a) Split A：Size &gt; 2100；(b) Split B：Bedrooms ≥ 4；(c) 估邊個好；(d) 2099／2101 嘅 4 個預測；(e) kNN k = 1（P4）。
+MX|3|期中 Paper X：A4、A5（官方答案）
+A4（Apriori join/prune，屬 P1）答 A、C。
+A5：3 個 attributes 4、5、4 個值 → 最多 leaf = 80，答 A、D。
+MX|7|期中 B3：Wildlife triage（題目 + (a)(b)）
+8 個 cases：A1 injuries、A2 time spotted、A3 human interaction → Critical／Stable。
+(a) I(4,4) = 1；(b) root 要計 3 個 gain、第二層 2 個。
+MX|8|期中 B3 (c)–(e) 官方答案
+(c) A2：Short (2,1) 0.918、Medium (2,1) 0.918、Long (0,2) 0 → E = 0.69、Gain = 0.31。
+(d) 繼續分到 attributes 用完或 leaf pure → fully grown。
+(e) 將 C060 嘅 A2 改做 Short，同 C020 矛盾 → depth 3。

@@ -1,0 +1,383 @@
+<h1>P3 · Decision Tree（ID3）同 Regression Tree（L4）</h1>
+<p class="sub"><span class="tag t-must">必考</span> Final Section B2（20 分）：2022、2024 係 ID3 decision tree，2025 係 regression tree；期中 B3 + A5 都係 · 對應 L4、Tutorial T3、2022 Q2、2024 B2、2025 B2(a)–(d)、期中 A5 + B3</p>
+<ul class="toc">
+<li><a href="#exam">一、點考</a></li><li><a href="#notes">二、筆記：由零講起</a></li>
+<li><a href="#demo">三、完整示範：2024 B2</a></li><li><a href="#past">四、Past paper 全答</a></li>
+<li><a href="#drill">五、Drill：預測／變體題</a></li><li><a href="#fill">六、填充／互動表</a></li>
+<li><a href="#mcq">七、T/F + MC</a></li><li><a href="#short">八、短答題</a></li><li><a href="#faq">九、常見疑問</a></li></ul>
+
+<h2 id="exam">一、點考</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>ID3 每一層揀 <b>information gain 最大</b>嘅 attribute 做 node：\(Gain(A) = I(\text{all}) - E(A)\)。</li>
+<li>\(I\) ＝ entropy（亂度）：一半一半最亂（2 類時 = 1），全部一類 = 0。</li>
+<li>\(E(A)\) ＝ 按 attribute A 分組之後，各組 I 嘅<b>加權平均</b>（權重 ＝ 組嘅人數比例）。</li>
+<li>Regression tree：target 係數字，用 <b>standard deviation reduction（SDR）</b>揀 split；leaf 預測 ＝ 組內<b>平均值</b>。</li>
+<li>考試成日加：用 root node 分類 ＋ 計 accuracy、missing value 點分類。</li></ul></div>
+
+<h3>歷年題目／分數</h3>
+<div class="tw"><table class="stack"><tr><th>卷</th><th>題目（點樣問）</th><th>分數</th></tr>
+<tr><td>2025 B2</td><td>8 間屋（Size、Bedrooms、Price）：(a)(b) Split A（Size &gt; 2100）同 Split B（Bedrooms ≥ 4）嘅預測值 (c) 估邊個 split 好啲 (d) 2099／2101 sq ft 嘅預測 (e) kNN k = 1（見 P4）</td><td>4+3+3+4 (+6)</td></tr>
+<tr><td>2024 B2</td><td>心臟病 7 人，3 類：(a) 用 information gain 揀 root，計 training accuracy (b) 兩個有 missing value 嘅病人點分類</td><td>12+8 = 20</td></tr>
+<tr><td>2022 Q2</td><td>股價 7 日，3 類（NTD）：(a) 揀 root (b) 用 root 分類最後兩日 (c) 用 Q1 嘅 strong association rules 分類</td><td>12+3+5 = 20</td></tr>
+<tr><td>2026 期中 B3</td><td>野生動物 triage 8 個 case：(a) I(p,n) (b) 要計幾多個 gain (c) Gain(A2) (d) 會唔會 fully grown (e) 改一個值令 depth = 3</td><td>3+4+6+3+4 = 20</td></tr>
+<tr><td>2026 期中 A5</td><td>3 個 categorical attributes（4、5、4 個值）最多幾多個 leaf</td><td>7</td></tr></table></div>
+
+<h3>答題步驟（ID3 root node）</h3>
+<ol class="steps">
+<li>數每個 class 有幾多個：計 \(I(c_1, c_2, \dots)\)（試卷通常俾埋常用值：I(1,2) = 0.918、I(1,2,1) = 1.5、I(2,3,2) = 1.557）。</li>
+<li>逐個 attribute 畫表：每個值一行，寫各 class 數目同 \(I(\cdot)\)。</li>
+<li>\(E(A) = \sum \frac{|S_v|}{|S|} I(S_v)\)。</li>
+<li>\(Gain(A) = I - E(A)\)，揀最大；打和就講明揀邊個（任何一個都得）。</li>
+<li>每個 branch 揀 majority class 做 leaf → 用嚟分類／計 accuracy。</li></ol>
+<div class="warn"><b>年年有人中伏</b><ul>
+<li>E(A) 要乘權重 \(|S_v|/|S|\)，唔係直接平均。</li>
+<li>3 類就用 3 個數嘅 I，例如 I(1,2,1)，唔係 I(p,n)。</li>
+<li>Regression tree 嘅 SD 用 population SD（除 n），同 L4 slide 27、T3 一樣。</li></ul></div>
+
+<h2 id="notes">二、筆記：由零講起</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>Classification ＝ 估 categorical label；regression ＝ 估連續數值；兩樣都係 prediction。</li>
+<li>兩步：model construction（training set）→ model usage（test set 估 accuracy，再用落 unseen data）。</li>
+<li>Decision tree：internal node 測一個 attribute，branch ＝ 結果，leaf ＝ class；由 root 到 leaf 每條路 ＝ 一條 IF-THEN rule。</li></ul></div>
+
+<div class="concept" id="c1">
+<h3>1. Classification vs regression；supervised vs unsupervised</h3>
+<span class="lab one">一句講完</span>
+<p class="one">有 label 嘅 data 學一個 model（supervised）：label 係類別 → classification；label 係數字 → regression。冇 label → clustering（unsupervised）。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Model construction</b>：用 training set（每筆有 class label）建 model（rules、tree、formula）。</li>
+<li><b>Model usage</b>：用 test set（已知 label、但建 model 時冇見過）估 accuracy；test set 要獨立，否則 over-fitting。</li>
+<li>Data 分三種：training、testing（validation）、unseen（未來實際用）。最重要係 unseen data 嘅表現。</li>
+<li>評估：predictive accuracy、speed、robustness、scalability、interpretability、goodness of rules。</li></ul>
+<details class="shot"><summary>📷 L4 slide 2：Classification vs. Regression</summary><figure><img src="img/L4/p2.jpg" loading="lazy" alt="L4 slide 2"><ul><li>Classification：預測 categorical class labels，用 training set 建 model 再分類新 data。</li><li>Regression：model 連續數值函數，預測 unknown／missing values，例如樓價。</li><li>兩者都係 prediction；應用：credit approval、target marketing、medical diagnosis、price prediction。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 3：Classification—A Two-Step Process</summary><figure><img src="img/L4/p3.jpg" loading="lazy" alt="L4 slide 3"><ul><li>Model construction：每個 tuple 有 class label，用 training set 建 model（rules、tree、formula）。</li><li>Model usage：用 test set 估 accuracy（分啱嘅百分比），再分類未來／未知 objects。</li><li>Test set 要同 training set 獨立，否則會 over-fitting。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 4：Model Construction（例子）</summary><figure><img src="img/L4/p4.jpg" loading="lazy" alt="L4 slide 4"><ul><li>Training data（NAME、RANK、YEARS、TENURED）經 classification algorithm（例如 ID3）。</li><li>得出 classifier：IF rank = 'professor' OR years &gt; 6 THEN tenured = 'yes'。</li><li>下面箭咀標住 TENURED 一欄 ＝ class labels。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 5：Model Usage（例子）</summary><figure><img src="img/L4/p5.jpg" loading="lazy" alt="L4 slide 5"><ul><li>用 testing data（Tom、Merlisa、George、Joseph）核對 classifier 嘅準確度。</li><li>再用落 unseen data：(Jeff, Professor, 4) → Tenured? Yes。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 6：Different Types of Data</summary><figure><img src="img/L4/p6.jpg" loading="lazy" alt="L4 slide 6"><ul><li>Seen data ＝ historical：training（建 model）同 testing（驗證，建 model 時冇見過）。</li><li>Unseen data ＝ 現在同未來嘅 data，即 model 實際應用。</li><li>Revision class 問：training、testing、unseen 邊個 performance 最重要？→ unseen。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 7：Supervised vs. Unsupervised Learning</summary><figure><img src="img/L4/p7.jpg" loading="lazy" alt="L4 slide 7"><ul><li>Supervised（classification）：training data 有 label，新 data 按 training set 分類。</li><li>Unsupervised（clustering）：冇 label，目標係搵出 data 入面嘅 classes／clusters。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 8：Issues：Data preparation</summary><figure><img src="img/L4/p8.jpg" loading="lazy" alt="L4 slide 8"><ul><li>Data cleaning：減 noise、處理 missing values。</li><li>Relevance analysis（feature selection）：刪走 irrelevant 或 redundant attributes。</li><li>Data transformation：generalize 或 normalize（詳見 P7）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 9：Issues：Evaluating methods</summary><figure><img src="img/L4/p9.jpg" loading="lazy" alt="L4 slide 9"><ul><li>Predictive accuracy；speed and scalability（建同用 model 嘅時間）。</li><li>Robustness（noise、missing values）；scalability（disk-resident databases）。</li><li>Interpretability；goodness of rules（tree size、rules 嘅 compactness）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c2">
+<h3>2. Decision tree 嘅結構同 rules</h3>
+<span class="lab one">一句講完</span>
+<p class="one">一棵流程圖：每個 node 問一個 attribute，跟答案行 branch，去到 leaf 就係答案；每條 root→leaf 路徑 ＝ 一條 IF-THEN rule。</p>
+<span class="lab pic">圖解（L4 slide 13 buys_computer）</span>
+<figure class="fig"><svg viewBox="0 0 360 230" role="img" aria-label="buys_computer tree">
+<rect class="bl" x="140" y="8" width="80" height="30" rx="6"/><text x="180" y="28" text-anchor="middle" class="b">age?</text>
+<g class="ln"><line x1="160" y1="38" x2="70" y2="80"/><line x1="180" y1="38" x2="180" y2="80"/><line x1="200" y1="38" x2="290" y2="80"/></g>
+<text x="98" y="62" class="small">≤30</text><text x="185" y="62" class="small">31…40</text><text x="248" y="62" class="small">&gt;40</text>
+<rect class="hl" x="25" y="80" width="90" height="30" rx="6"/><text x="70" y="100" text-anchor="middle">student?</text>
+<rect class="ok" x="155" y="80" width="50" height="30" rx="6"/><text x="180" y="100" text-anchor="middle" class="b">yes</text>
+<rect class="hl" x="235" y="80" width="110" height="30" rx="6"/><text x="290" y="100" text-anchor="middle">credit_rating?</text>
+<g class="ln"><line x1="55" y1="110" x2="35" y2="150"/><line x1="85" y1="110" x2="105" y2="150"/><line x1="270" y1="110" x2="250" y2="150"/><line x1="310" y1="110" x2="330" y2="150"/></g>
+<text x="28" y="140" class="small">no</text><text x="102" y="140" class="small">yes</text><text x="222" y="140" class="small">excellent</text><text x="318" y="140" class="small">fair</text>
+<rect class="ac" x="12" y="150" width="46" height="28" rx="6"/><text x="35" y="169" text-anchor="middle" class="b">no</text>
+<rect class="ok" x="82" y="150" width="46" height="28" rx="6"/><text x="105" y="169" text-anchor="middle" class="b">yes</text>
+<rect class="ac" x="227" y="150" width="46" height="28" rx="6"/><text x="250" y="169" text-anchor="middle" class="b">no</text>
+<rect class="ok" x="307" y="150" width="46" height="28" rx="6"/><text x="330" y="169" text-anchor="middle" class="b">yes</text>
+<text x="180" y="205" text-anchor="middle" class="small">Rule：IF age ≤ 30 AND student = no THEN buys = no</text>
+<text x="180" y="222" text-anchor="middle" class="small">5 個 leaf → 5 條 rules</text>
+</svg><figcaption>Internal node ＝ 測試；branch ＝ 結果；leaf ＝ class</figcaption></figure>
+<span class="lab trap">易錯（期中 A5）</span>
+<ul><li>3 個 categorical attributes 有 4、5、4 個值：最多 leaf ＝ 4 × 5 × 4 = <b>80</b>（每條路都用晒 3 個 attributes）。唔係 4 + 5 + 4，亦唔係 \(2^3\)。</li>
+<li>Depth：最少 0（得 root leaf，例如全部同一類）、最多 ＝ attribute 數（T3 Q2：4 個 attributes → 0 同 4）。</li></ul>
+<details class="shot"><summary>📷 L4 slide 11：Classification by Decision Tree Induction</summary><figure><img src="img/L4/p11.jpg" loading="lazy" alt="L4 slide 11"><ul><li>結構：flow-chart；internal node 測 attribute、branch 係結果、leaf 係 class label 或 class distribution。</li><li>生成兩階段：tree construction（由 root 開始遞迴分）、tree pruning（剪走反映 noise／outlier 嘅 branch）。</li><li>使用：將 unknown sample 嘅 attribute 值沿樹測試。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 12：Training Dataset（Quinlan ID3 例子）</summary><figure><img src="img/L4/p12.jpg" loading="lazy" alt="L4 slide 12"><ul><li>14 筆：age（≤30、31…40、&gt;40）、income、student、credit_rating → buys_computer。</li><li>9 yes、5 no → I(9,5) = 0.940（slide 19 用）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 13：Output: A Decision Tree for buys_computer</summary><figure><img src="img/L4/p13.jpg" loading="lazy" alt="L4 slide 13"><ul><li>Root = age；≤30 再問 student；31…40 直接 yes；&gt;40 再問 credit rating。</li><li>Leaf：no、yes、yes、no、yes。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 14：Extracting Classification Rules</summary><figure><img src="img/L4/p14.jpg" loading="lazy" alt="L4 slide 14"><ul><li>用 IF-THEN rules 表達；每條 root→leaf 路徑一條 rule，路徑上 attribute-value 用 AND 連。</li><li>Leaf 係 class prediction；rules 易明。</li><li>例子 5 條：IF age ≤ 30 AND student = no THEN buys_computer = no 等。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c3">
+<h3>3. ID3 algorithm 同停止條件</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Greedy、top-down、divide-and-conquer：所有 training 由 root 開始，揀最好嘅 attribute 分組，每組再遞迴，直到停止條件。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>Attributes 要 categorical（連續數值要預先 discretize，見 P7）。</li>
+<li><b>停止</b>：(1) node 入面全部同一類；(2) 冇 attribute 剩 → <b>majority voting</b> 做 leaf；(3) 冇 sample 剩。</li>
+<li>每用咗一個 attribute，下面嘅 node 就唔再用佢 → 第 2 層 gain 數目 ＝ attribute 數 − 1（期中 B3b：3、2）。</li></ul>
+<details class="shot"><summary>📷 L4 slide 15：Algorithm for Decision Tree Construction</summary><figure><img src="img/L4/p15.jpg" loading="lazy" alt="L4 slide 15"><ul><li>Greedy、top-down recursive divide-and-conquer；attributes 要 categorical（連續要先 discretize）。</li><li>用 heuristic／statistical measure（information gain）揀 test attribute。</li><li>停止：全部同一類；冇 attribute 剩（majority voting）；冇 sample 剩。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c4">
+<h3>4. Entropy I(p, n)</h3>
+<span class="lab one">一句講完</span>
+<p class="one">I 量度一堆 sample「有幾亂」：全部同一類 = 0；兩類一半一半 = 1。</p>
+$$I(p,n) = -\frac{p}{p+n}\log_2\frac{p}{p+n} - \frac{n}{p+n}\log_2\frac{n}{p+n}$$
+$$I(c_1,c_2,c_3) = -\sum_{i} \frac{c_i}{c_1+c_2+c_3}\log_2\frac{c_i}{c_1+c_2+c_3}$$
+<span class="lab pic">圖解</span>
+<figure class="fig"><svg viewBox="0 0 340 210" role="img" aria-label="entropy curve">
+<line class="ln" x1="40" y1="165" x2="318" y2="165"/><line class="ln" x1="40" y1="11" x2="40" y2="165"/>
+<polyline points="40.0,165.0 45.4,143.8 50.8,128.7 56.2,115.9 61.6,104.7 67.0,94.7 72.4,85.6 77.8,77.4 83.2,69.9 88.6,63.0 94.0,56.7 99.4,51.0 104.8,45.7 110.2,41.0 115.6,36.7 121.0,32.8 126.4,29.3 131.8,26.3 137.2,23.6 142.6,21.3 148.0,19.4 153.4,17.8 158.8,16.6 164.2,15.7 169.6,15.2 175.0,15.0 180.4,15.2 185.8,15.7 191.2,16.6 196.6,17.8 202.0,19.4 207.4,21.3 212.8,23.6 218.2,26.3 223.6,29.3 229.0,32.8 234.4,36.7 239.8,41.0 245.2,45.7 250.6,51.0 256.0,56.7 261.4,63.0 266.8,69.9 272.2,77.4 277.6,85.6 283.0,94.7 288.4,104.7 293.8,115.9 299.2,128.7 304.6,143.8 310.0,165.0" fill="none" stroke="#0B7472" stroke-width="2.2"/>
+<text x="34" y="19" text-anchor="end" class="small">1</text><text x="34" y="169" text-anchor="end" class="small">0</text>
+<text x="40" y="181" text-anchor="middle" class="small">0</text><text x="175.0" y="181" text-anchor="middle" class="small">0.5</text><text x="310" y="181" text-anchor="middle" class="small">1</text>
+<text x="175.0" y="199" text-anchor="middle" class="small">p / (p+n)（P 類嘅比例）</text>
+<circle cx="175.0" cy="15" r="4" fill="#BF4A14"/><text x="175.0" y="33" text-anchor="middle" class="tacc" font-size="12">一半一半 → I = 1（最亂）</text>
+<circle cx="130.0" cy="27.299999999999983" r="3.5" fill="#BF4A14"/><text x="124.0" y="31.299999999999983" text-anchor="end" font-size="11">I(1,2)=0.918</text>
+<text x="46" y="157" font-size="11" class="tok">全部一類 → I = 0</text>
+</svg><figcaption>兩類時 I 嘅形狀：中間最高</figcaption></figure>
+<span class="lab">常用值（試卷會俾）</span>
+<div class="tw"><table><tr><th>I(·)</th><th>值</th><th>I(·)</th><th>值</th></tr>
+<tr><td>I(1,0)、I(2,0)</td><td>0</td><td>I(1,1)、I(2,2)</td><td>1</td></tr>
+<tr><td>I(1,2)</td><td>0.918</td><td>I(1,3)、I(3,1)</td><td>0.811</td></tr>
+<tr><td>I(1,2,1)</td><td>1.5</td><td>I(2,3,2)</td><td>1.557</td></tr>
+<tr><td>I(9,5)</td><td>0.940</td><td>I(2,3)</td><td>0.971</td></tr></table></div>
+<p>計數機冇 log₂：\(\log_2 x = \log_{10} x / 0.30103\)。</p>
+<details class="shot"><summary>📷 L4 slide 16：Attribute Selection Measure</summary><figure><img src="img/L4/p16.jpg" loading="lazy" alt="L4 slide 16"><ul><li>Information gain（ID3／C4.5）：假設 attributes categorical，可改用於連續。</li><li>Gini index（IBM IntelligentMiner）：假設連續，要搵 split values（可能要 clustering），可改用於 categorical。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 17：Information Gain (ID3/C4.5)</summary><figure><img src="img/L4/p17.jpg" loading="lazy" alt="L4 slide 17"><ul><li>揀 information gain 最高嘅 attribute。</li><li>兩類 P、N：I(p,n) = −p/(p+n) log₂ p/(p+n) − n/(p+n) log₂ n/(p+n)。</li><li>右邊圖：I 對 p 嘅曲線，一半一半最高（= 1）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c5">
+<h3>5. Information gain：揀 attribute</h3>
+<span class="lab one">一句講完</span>
+<p class="one">用 A 分組之後亂度跌咗幾多：\(Gain(A) = I(p,n) - E(A)\)，揀最大嗰個。</p>
+$$E(A) = \sum_{i=1}^{v} \frac{p_i+n_i}{p+n} I(p_i,n_i)$$
+<span class="lab eg">例子（L4 slide 19，buys_computer）</span>
+<div class="tw"><table><tr><th>age</th><th>p_i</th><th>n_i</th><th>I</th></tr>
+<tr><td>≤30</td><td>2</td><td>3</td><td>0.971</td></tr><tr><td>31…40</td><td>4</td><td>0</td><td>0</td></tr><tr><td>&gt;40</td><td>3</td><td>2</td><td>0.971</td></tr></table></div>
+$$E(age) = \tfrac{5}{14}(0.971) + \tfrac{4}{14}(0) + \tfrac{5}{14}(0.971) = 0.694,\quad Gain(age) = 0.940 - 0.694 = 0.246$$
+<p>Gain(income) = 0.029、Gain(student) = 0.151、Gain(credit) = 0.048 → age 做 root。</p>
+<span class="lab trap">易錯</span>
+<ul><li>Gini index（IBM IntelligentMiner）係另一種 measure，假設 attribute 連續；ID3／C4.5 用 information gain。</li></ul>
+<details class="shot"><summary>📷 L4 slide 18：Information Gain in DT Construction</summary><figure><img src="img/L4/p18.jpg" loading="lazy" alt="L4 slide 18"><ul><li>用 A 將 S 分成 {S1 … Sv}，Si 有 pi 個 P、ni 個 N。</li><li>E(A) = Σ (pi + ni)/(p + n) × I(pi, ni)（加權）。</li><li>Gain(A) = I(p, n) − E(A)。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 19：Attribute Selection by Information Gain Computation</summary><figure><img src="img/L4/p19.jpg" loading="lazy" alt="L4 slide 19"><ul><li>I(9,5) = 0.940；age 表：≤30 (2,3) 0.971、31…40 (4,0) 0、&gt;40 (3,2) 0.971。</li><li>E(age) = 5/14·I(2,3) + 4/14·I(4,0) + 5/14·I(3,2) = 0.694 → Gain(age) = 0.246。</li><li>Gain(income) 0.029、student 0.151、credit 0.048 → 揀 age 做 root。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c6">
+<h3>6. Overfitting、pruning、fully grown tree</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Tree 生得太細緻會連 noise 都背埋（training 好、unseen 差）；用 pre-pruning 或 post-pruning 修剪。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Pre-pruning</b>：goodness measure 低過 threshold 就唔再分（threshold 難揀）。</li>
+<li><b>Post-pruning</b>：先生一棵 fully grown tree，再剪 branch；用另一份 data 揀最好嘅 pruned tree。</li>
+<li><b>Fully grown</b>：一直分到 leaf 全部 pure 或者 attribute 用晒（期中 B3d）。</li>
+<li>Training set 本身有矛盾（attribute 一樣但 class 唔同）→ 一定冇辦法 100% accuracy（slide 21 Thinking time Q1；期中 B3e 改 C060 令佢同 C020 矛盾）。</li></ul>
+<details class="shot"><summary>📷 L4 slide 20：Avoid Overfitting</summary><figure><img src="img/L4/p20.jpg" loading="lazy" alt="L4 slide 20"><ul><li>樹 overfit：太多 branch 反映 noise／outliers → unseen samples accuracy 差。</li><li>Prepruning：goodness measure 低過 threshold 就停（threshold 難揀）。</li><li>Postpruning：先生 fully grown tree 再剪，用另一份 data 揀最好嘅 pruned tree。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 21：Thinking time</summary><figure><img src="img/L4/p21.jpg" loading="lazy" alt="L4 slide 21"><ul><li>Q1：加一筆 record 令 training accuracy &lt; 100%？→ 加一筆 attribute 一樣但 class 唔同嘅（矛盾）。</li><li>Q2：training data 分唔到 100% 點提升？→ 更好嘅 feature engineering、ensemble（P4）。</li><li>期中 B3(e) 就係考 Q1 嘅諗法。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c7">
+<h3>7. 用 decision tree 分類 missing value</h3>
+<span class="lab one">一句講完</span>
+<p class="one">如果 missing 嘅 attribute 冇用到，直接分類；用到嘅話就填一個合理值（mode／同類別嘅 mode），或者行晒所有 branch 再按比例投票。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>方法 1：揀一個<b>唔使用 missing attribute</b> 嘅 root（例如打和時揀另一個）。</li>
+<li>方法 2：用整個 training set（或者同其他 attributes 相似嘅 records）嘅 <b>mode</b> 填。</li>
+<li>方法 3：沿每個 branch 都行，按 branch 嘅 sample 比例加權投票（probabilistic）。</li>
+<li>Naive Bayes 就可以直接<b>略過</b> missing attribute（見 P4，2023 B2b）。</li></ul>
+</div>
+
+<div class="concept" id="c8">
+<h3>8. Regression tree（CART）：SD、SDR、CV</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Target 係數字：用 standard deviation 量亂度，揀 SD reduction 最大嘅 attribute 分；leaf 預測 ＝ 組內平均；CV 細到某個程度就停。</p>
+$$S = \sqrt{\frac{\sum (x-\bar{x})^2}{n}},\qquad CV = \frac{S}{\bar{x}}\times 100\%$$
+$$S(T,X) = \sum_{c\in X} P(c)\,S(c),\qquad SDR(T,X) = S(T) - S(T,X)$$
+<span class="lab">同 classification tree 比較</span>
+<div class="tw"><table><tr><th></th><th>Classification tree</th><th>Regression tree</th></tr>
+<tr><td>Leaf</td><td>Class label（majority voting）</td><td>Numeric 值（average）</td></tr>
+<tr><td>Impurity</td><td>Entropy</td><td>SD／sum of squared deviations</td></tr>
+<tr><td>揀 split</td><td>Max information gain</td><td>Max SDR</td></tr>
+<tr><td>Performance</td><td>Accuracy</td><td>RMSE、MAD</td></tr></table></div>
+<span class="lab eg">例子（slide 28–29，Hours Played）</span>
+<p>S(Hours) = 9.32；S(Hours, Outlook) = (4/14)(3.49) + (5/14)(7.78) + (5/14)(10.87) = 7.66 → SDR = 1.66（最大，所以 Outlook 做 root）。</p>
+<span class="lab trap">易錯</span>
+<ul><li>SD 除 n（population），唔係 n − 1；T3 Q3 嘅 0.6946 就係除 n。</li></ul>
+<details class="shot"><summary>📷 L4 slide 24：How to generalize decision tree for regression task?</summary><figure><img src="img/L4/p24.jpg" loading="lazy" alt="L4 slide 24"><ul><li>過渡 slide：Regression Tree 或 CART（Classification And Regression Tree）。</li><li>問題：decision tree 點樣推廣去預測數字？答案就係下面幾張 slide 講嘅 regression tree。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 25：Regression Tree for Regression Tasks</summary><figure><img src="img/L4/p25.jpg" loading="lazy" alt="L4 slide 25"><ul><li>相同：程序同 classification tree 差唔多，試好多 split 揀 impurity 最低。</li><li>唔同：leaf 係連續值；預測 ＝ 相關 branch 嘅 target 平均（對比 majority voting）。</li><li>Impurity ＝ sum of squared deviations from leaf mean；performance 用 RMSE。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 26：Regression Tree: Decision Tree for Regression</summary><figure><img src="img/L4/p26.jpg" loading="lazy" alt="L4 slide 26"><ul><li>Play Tennis regression problem：target 係 Hours Played（數字）。</li><li>右邊樹：Outlook → Sunny 再分 Windy、Overcast 46.3、Rainy 再分 Temp；leaf 係平均時數。</li><li>下面黃色表係對應嘅 classification 版本（Class P／N）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 27：How to construct the Regression Tree?</summary><figure><img src="img/L4/p27.jpg" loading="lazy" alt="L4 slide 27"><ul><li>Hours Played 14 個值：n = 14、average 39.8、SD = √(Σ(x − x̄)²/n) = 9.32、CV = S/x̄ = 23%。</li><li>SD 用嚟揀 branch；CV 用嚟決定停唔停；average 係 leaf 嘅值。</li><li>留意 SD 除 n（population）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 28：From information gain to deviation reduction</summary><figure><img src="img/L4/p28.jpg" loading="lazy" alt="L4 slide 28"><ul><li>兩個 attribute 嘅 SD：S(T, X) = Σ P(c) S(c)。</li><li>Outlook：Overcast 3.49（4）、Rainy 7.78（5）、Sunny 10.87（5）→ S = 4/14·3.49 + 5/14·7.78 + 5/14·10.87 = 7.66。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 29：Standard Deviation Reduction (SDR)</summary><figure><img src="img/L4/p29.jpg" loading="lazy" alt="L4 slide 29"><ul><li>四個 attribute 各自嘅 SD 表：SDR(Outlook) = 1.66、Temp 0.17、Humidity 0.28、Windy 0.29。</li><li>SDR(T, X) = S(T) − S(T, X)；例：9.32 − 7.66 = 1.66。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 30：Constructing Regression Tree Based on SDR</summary><figure><img src="img/L4/p30.jpg" loading="lazy" alt="L4 slide 30"><ul><li>揀 SDR 最大嘅 attribute（Outlook）做 root，按 Sunny／Overcast／Rainy 分組。</li><li>每組再用停止條件繼續分，最後得右下嘅樹（leaf 係平均值）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c9">
+<h3>9. Decision tree 嘅好處同延伸</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Decision tree 學得快、易明（可以轉 rules、用 SQL）、準確度唔差；延伸係 random forest／XGBoost。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>Large databases：millions of examples、hundreds of attributes 都做到。</li>
+<li>Feature engineering 做得好，簡單如 DT 都有好表現；model 方面可以用 Random Forest（好多棵樹投票，見 P4 ensemble）。</li></ul>
+<details class="shot"><summary>📷 L4 slide 22：Classification in Large Databases</summary><figure><img src="img/L4/p22.jpg" loading="lazy" alt="L4 slide 22"><ul><li>目標：millions of examples、hundreds of attributes，速度合理。</li><li>點解用 decision tree：學得快、可轉成簡單 rules、可以用 SQL、準確度同其他方法相若。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 31：Take-home messages</summary><figure><img src="img/L4/p31.jpg" loading="lazy" alt="L4 slide 31"><ul><li>Decision tree 喺 data analytics 同 ML 都好流行；DT／CART 易明、透明。</li><li>Feature engineering 做得好，簡單 model 都有好表現；ML 方面可以用 Random Forest、XGBoost。</li></ul></figure></details>
+<details class="shot"><summary>📷 L4 slide 32：An Extension：Random Forest</summary><figure><img src="img/L4/p32.jpg" loading="lazy" alt="L4 slide 32"><ul><li>好多棵樹（tree 1 … tree 500），每棵用唔同 data subset 訓練，最後 majority voting。</li><li>下面圖：單棵樹嘅分界好粗糙，forest 合埋更貼 data（詳見 P4 bagging）。</li></ul></figure></details>
+</div>
+
+<h2 id="demo">三、完整示範：2024 B2（20 分）</h2>
+<details class="shot paper"><summary>📷 2024 期考原題 第 3 頁：2024 B2：Heart attack（3 類）</summary><figure><img src="img/PP24/p3.jpg" loading="lazy" alt="2024 期考原題 第 3 頁"><ul><li>7 個病人：Age、Resting BP、Fasting sugar → High／Slim／Low chance。</li><li>(a) root + accuracy（12 分）；(b) 033、034 有 missing value（8 分），可以用有效方法填。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>7 個病人、3 個 attributes（Age、Resting BP、Fasting sugar）、3 類（High／Slim／Low chance）→ 用 3 類嘅 I。</li>
+<li>(a)「compute the accuracy of this root node」→ tree 得 root 一層，每個 branch 用 majority class，再數 7 個 training records 有幾多個分啱。</li>
+<li>(b)「You may adopt an effective approach to fill in the missing values」→ 要講明點填。</li></ul></div>
+<div class="practice"><span class="src">2024 B2 (a) · 12 marks</span>
+<p>Class 分佈：High 2（001、005）、Low 2（002、006）、Slim 3（003、004、007）→ \(I(2,2,3) = 1.557\)。</p>
+<div class="tw"><table><tr><th>Attribute</th><th>值</th><th>High</th><th>Low</th><th>Slim</th><th>I</th></tr>
+<tr><td rowspan="3">A1 Age</td><td>Old（001,002,006,007）</td><td>1</td><td>2</td><td>1</td><td>1.5</td></tr>
+<tr><td>Middle（003,005）</td><td>1</td><td>0</td><td>1</td><td>1</td></tr><tr><td>Young（004）</td><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+<tr><td rowspan="3">A2 BP</td><td>High（001,005,006）</td><td>2</td><td>1</td><td>0</td><td>0.918</td></tr>
+<tr><td>Normal（002,004）</td><td>0</td><td>1</td><td>1</td><td>1</td></tr><tr><td>Low（003,007）</td><td>0</td><td>0</td><td>2</td><td>0</td></tr>
+<tr><td rowspan="3">A3 Sugar</td><td>Normal（001,003,007）</td><td>1</td><td>0</td><td>2</td><td>0.918</td></tr>
+<tr><td>Low（002,006）</td><td>0</td><td>2</td><td>0</td><td>0</td></tr><tr><td>High（004,005）</td><td>1</td><td>0</td><td>1</td><td>1</td></tr></table></div>
+$$E(\text{Age}) = \tfrac47(1.5)+\tfrac27(1)+\tfrac17(0) = 1.143,\quad Gain = 1.557-1.143 = 0.414$$
+$$E(\text{BP}) = \tfrac37(0.918)+\tfrac27(1)+\tfrac27(0) = 0.679,\quad Gain = 0.877$$
+$$E(\text{Sugar}) = \tfrac37(0.918)+\tfrac27(0)+\tfrac27(1) = 0.679,\quad Gain = 0.877$$
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>BP 同 Sugar 打和（0.877），揀一個（例如 BP）並講明。</li><li>Leaf：BP = High → High；Low → Slim；Normal → Low/Slim 打和（揀一個）。</li><li>Accuracy = 5/7 ≈ 71.4%（用 Sugar 做 root 都係 5/7）。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Overall information: I(2, 2, 3) = 1.557 (High 2, Low 2, Slim 3).<br>Gain(Age) = 1.557 − [4/7·I(1,2,1) + 2/7·I(1,1) + 1/7·0] = 1.557 − 1.143 = 0.414.<br>Gain(BP) = 1.557 − [3/7·I(2,1) + 2/7·I(1,1) + 2/7·0] = 1.557 − 0.679 = 0.877.<br>Gain(Sugar) = 1.557 − [3/7·I(1,2) + 2/7·0 + 2/7·I(1,1)] = 0.877.<br>BP and Sugar tie with the highest gain; choose A2 (resting blood pressure) as the root. Leaves by majority voting: BP = High → High chance (2 of 3), BP = Low → Slim (2 of 2), BP = Normal → Low or Slim (tie, choose Low). Training accuracy = (2 + 2 + 1)/7 = 5/7 ≈ 71.4%. (Choosing Sugar as the root also gives 5/7.)</div>
+<div class="mark"><b>評分重點</b><ul><li>I(2,2,3) ＋ 三個 gain 嘅步驟（約 8 分）；揀 root ＋ 講打和（約 2 分）；accuracy（約 2 分）。</li></ul></div></div>
+<div class="practice"><span class="src">2024 B2 (b) · 8 marks</span>
+<div class="k3"><b>🔑</b><ul><li>033（Middle, High, ---）：root 用 BP，BP 冇 missing → High chance。</li><li>034（Old, ---, ---）：BP missing → 用同樣係 Old 嘅病人嘅 BP mode（High：001、006）填 → High chance。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Using the root node A2 (resting blood pressure):<br>Patient 033 (Middle, High, ---): only A3 is missing, which the tree does not use. BP = High → classified as <b>High</b> chance.<br>Patient 034 (Old, ---, ---): BP is missing. Fill it with the most frequent BP value among training patients with the same age category Old (001 High, 002 Normal, 006 High, 007 Low → mode = High). BP = High → classified as <b>High</b> chance. (Equivalently, following all three branches weighted by their training proportions 3/7 High, 2/7 Normal, 2/7 Low also gives High chance as the most likely class.)</div>
+<div class="mark"><b>評分重點</b><ul><li>講明點處理 missing（attribute mode／class-conditional mode／概率加權），再得出 class。</li><li>如果 (a) 揀 Sugar 做 root：033 要填 Sugar（同 Age = Middle 嘅 003 Normal、005 High 打和，或用整體 mode Normal → Slim），答案會唔同，要前後一致。</li></ul></div></div>
+
+<h2 id="past">四、Past paper 全答</h2>
+<p>Final 真卷冇官方答案；所有 gain／SDR 都用 Python 計過。期中 B3 同 T3 有官方答案，已核對一致。</p>
+
+<h3 id="p25">2025 B2 (a)–(d)：Regression tree（(e) kNN 見 P4）</h3>
+<details class="shot paper"><summary>📷 2025 期考原題 第 3 頁：2025 B2：樓價 regression tree + kNN</summary><figure><img src="img/PP25/p3.jpg" loading="lazy" alt="2025 期考原題 第 3 頁"><ul><li>8 間屋：Size、Bedrooms → Price。</li><li>(a) Split A：Size &gt; 2100；(b) Split B：Bedrooms ≥ 4；(c) 估邊個好；(d) 2099／2101 嘅 4 個預測；(e) kNN k = 1（P4）。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul><li>「split into two groups and then predict」→ 每組預測值 ＝ 組內 Price 平均。</li>
+<li>(c)「intelligent guess」→ 唔一定要計 SDR，但計埋最有說服力。</li>
+<li>(d) 要 4 個數：Split A、B 各自對 2099 同 2101 嘅預測。</li></ul></div>
+<div class="tw"><table><tr><th>Split</th><th>Group</th><th>Houses</th><th>Mean price</th><th>SD (pop)</th></tr>
+<tr><td rowspan="2">A: Size &gt; 2100</td><td>Yes</td><td>004, 005, 008</td><td>488,333</td><td>86,249</td></tr>
+<tr><td>No</td><td>001, 002, 003, 006, 007</td><td>329,000</td><td>58,000</td></tr>
+<tr><td rowspan="2">B: Bedrooms ≥ 4</td><td>Yes</td><td>003, 004, 005, 008</td><td>472,500</td><td>79,569</td></tr>
+<tr><td>No</td><td>001, 002, 006, 007</td><td>305,000</td><td>36,401</td></tr></table></div>
+<div class="practice"><span class="src">2025 B2 (a)(b) · 4 + 3 marks</span>
+<div class="eng"><b>ANSWER (English)</b>(a) Split A (Size &gt; 2100): Yes group {004, 005, 008} → predicted price = (475,000 + 600,000 + 390,000)/3 = $488,333; No group {001, 002, 003, 006, 007} → (300,000 + 350,000 + 425,000 + 250,000 + 320,000)/5 = $329,000.<br>(b) Split B (Bedrooms ≥ 4): Yes group {003, 004, 005, 008} → (425,000 + 475,000 + 600,000 + 390,000)/4 = $472,500; No group {001, 002, 006, 007} → (300,000 + 350,000 + 250,000 + 320,000)/4 = $305,000.</div></div>
+<div class="practice"><span class="src">2025 B2 (c) · 3 marks</span>
+$$S(T)=104{,}126,\quad S(T,A)=\tfrac38(86{,}249)+\tfrac58(58{,}000)=68{,}593,\quad S(T,B)=\tfrac48(79{,}569)+\tfrac48(36{,}401)=57{,}985$$
+<div class="eng"><b>ANSWER (English)</b>Split B should predict better. House 003 (2000 sq ft, 4 bedrooms, $425,000) is expensive for its size, so Split A puts it in the "small" group and enlarges that group's spread, while Split B groups it with the other 4-bedroom houses. Numerically, the weighted standard deviation after Split B (57,985) is lower than after Split A (68,593), i.e. SDR(B) = 46,141 &gt; SDR(A) = 35,532 (equivalently SSE 3.06×10¹⁰ vs 3.91×10¹⁰), so Split B gives more homogeneous groups.</div></div>
+<div class="practice"><span class="src">2025 B2 (d) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Split A: Size = 2099 (≤ 2100) → $329,000; Size = 2101 (&gt; 2100) → $488,333.<br>Split B: both houses have 3 bedrooms (&lt; 4) → $305,000 and $305,000.<br>A 2-sq-ft difference changes Split A's prediction by about $159,000, showing that a single split on a continuous attribute gives a step function that is sensitive near the threshold.</div></div>
+
+<h3 id="p22">2022 Q2（20 分）</h3>
+<details class="shot paper"><summary>📷 2022 期考原題 第 4 頁：2022 Q2：Decision tree（股價 3 類）</summary><figure><img src="img/PP22/p4.jpg" loading="lazy" alt="2022 期考原題 第 4 頁"><ul><li>Table IV ＝ Table II：2TDB、1TDB、TD → NTD（Down／Level／Up）。</li><li>(a) 只有 root node，用晒 7 筆 train（12 分）；(b) 分類 23、24 Mar（3 分）；(c) 用 Q1(a) 嘅 strong rules 分類（5 分）。</li><li>框入面俾咗 I(1,2) = 0.918、I(1,2,1) = 1.5、I(2,3,2) = 1.557。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul><li>Table IV 同 Table II 一樣，7 日，attribute ＝ 2TDB、1TDB、TD，class ＝ NTD（Down／Level／Up）。</li>
+<li>「consists of ONLY the root node」→ 一層，答 root 係邊個 attribute。</li>
+<li>(c) 要用 Q1(a)(i) 搵到嘅 strong rules（min_sup 25%、min_conf 50%）。</li></ul></div>
+<div class="practice"><span class="src">2022 Q2 (a) · 12 marks</span>
+<div class="tw"><table><tr><th>Attribute</th><th>值（日子）→ NTD</th><th>I</th></tr>
+<tr><td>2TDB</td><td>Up（16,17,23,24）→ Down, Level, Level, Up；Level（18,22）→ Up, Down；Down（21）→ Up</td><td>1.5, 1, 0</td></tr>
+<tr><td>1TDB</td><td>Up（16,22,23）→ Down, Down, Level；Level（17,21）→ Level, Up；Down（18,24）→ Up, Up</td><td>0.918, 1, 0</td></tr>
+<tr><td>TD</td><td>Level（16,18,24）→ Down, Up, Up；Down（17,23）→ Level, Level；Up（21,22）→ Up, Down</td><td>0.918, 0, 1</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>NTD has Down 2, Level 2, Up 3, so I(2,2,3) = 1.557.<br>Gain(2TDB) = 1.557 − [4/7·1.5 + 2/7·1 + 1/7·0] = 1.557 − 1.143 = 0.414.<br>Gain(1TDB) = 1.557 − [3/7·0.918 + 2/7·1 + 2/7·0] = 1.557 − 0.679 = 0.877.<br>Gain(TD) = 1.557 − [3/7·0.918 + 2/7·0 + 2/7·1] = 0.877.<br>1TDB and TD tie with the largest gain; TD (today's movement) is chosen as the root node.</div></div>
+<div class="practice"><span class="src">2022 Q2 (b) · 3 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Root TD with majority-class leaves: TD = Down → Level; TD = Level → Up (2 of 3); TD = Up → Up or Down (tie).<br>23 Mar: TD = Down → NTD = <b>Level</b> (actual Level, correct).<br>24 Mar: TD = Level → NTD = <b>Up</b> (actual Up, correct).<br>(If 1TDB were chosen instead: 23 Mar → Down (wrong), 24 Mar → Up (correct).)</div></div>
+<div class="practice"><span class="src">2022 Q2 (c) · 5 marks</span>
+<p>Q1(a)(i) 嘅 strong rules（min_sup 2/7、min_conf 50%）：</p>
+<div class="tw"><table><tr><th>Rule</th><th>Support</th><th>Confidence</th></tr>
+<tr><td>1TDB=Down ⇒ NTD=Up</td><td>2/7</td><td>100%</td></tr><tr><td>TD=Down ⇒ NTD=Level</td><td>2/7</td><td>100%</td></tr>
+<tr><td>1TDB=Down ∧ TD=Level ⇒ NTD=Up</td><td>2/7</td><td>100%</td></tr><tr><td>2TDB=Up ∧ TD=Down ⇒ NTD=Level</td><td>2/7</td><td>100%</td></tr>
+<tr><td>1TDB=Up ⇒ NTD=Down</td><td>2/7</td><td>66.7%</td></tr><tr><td>TD=Level ⇒ NTD=Up</td><td>2/7</td><td>66.7%</td></tr>
+<tr><td>2TDB=Up ⇒ NTD=Level</td><td>2/7</td><td>50%</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>Association-based classification: for a record, find all strong rules whose antecedent matches it, rank them by confidence (then support, then the more specific rule), and use the consequent of the top rule (or a confidence-weighted vote).<br>23 Mar (2TDB = Up, 1TDB = Up, TD = Down): matching rules TD=Down ⇒ Level (100%), 2TDB=Up ∧ TD=Down ⇒ Level (100%), 1TDB=Up ⇒ Down (66.7%), 2TDB=Up ⇒ Level (50%) → predicted NTD = <b>Level</b> (correct).<br>24 Mar (2TDB = Up, 1TDB = Down, TD = Level): matching rules 1TDB=Down ⇒ Up (100%), 1TDB=Down ∧ TD=Level ⇒ Up (100%), TD=Level ⇒ Up (66.7%), 2TDB=Up ⇒ Level (50%) → predicted NTD = <b>Up</b> (correct).</div></div>
+
+<h3 id="pmid">2026 期中 B3 ＋ A5（官方答案）</h3>
+<details class="shot paper"><summary>📷 2026 期中 Paper X（附答案） 第 7 頁：期中 B3：Wildlife triage（題目 + (a)(b)）</summary><figure><img src="img/MX/p7.jpg" loading="lazy" alt="2026 期中 Paper X（附答案） 第 7 頁"><ul><li>8 個 cases：A1 injuries、A2 time spotted、A3 human interaction → Critical／Stable。</li><li>(a) I(4,4) = 1；(b) root 要計 3 個 gain、第二層 2 個。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 2026 期中 Paper X（附答案） 第 8 頁：期中 B3 (c)–(e) 官方答案</summary><figure><img src="img/MX/p8.jpg" loading="lazy" alt="2026 期中 Paper X（附答案） 第 8 頁"><ul><li>(c) A2：Short (2,1) 0.918、Medium (2,1) 0.918、Long (0,2) 0 → E = 0.69、Gain = 0.31。</li><li>(d) 繼續分到 attributes 用完或 leaf pure → fully grown。</li><li>(e) 將 C060 嘅 A2 改做 Short，同 C020 矛盾 → depth 3。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 2026 期中 Paper X（附答案） 第 3 頁：期中 Paper X：A4、A5（官方答案）</summary><figure><img src="img/MX/p3.jpg" loading="lazy" alt="2026 期中 Paper X（附答案） 第 3 頁"><ul><li>A4（Apriori join/prune，屬 P1）答 A、C。</li><li>A5：3 個 attributes 4、5、4 個值 → 最多 leaf = 80，答 A、D。</li></ul></figure></details>
+<div class="practice"><span class="src">期中 B3 (a)–(e) · 20 marks</span>
+<div class="eng"><b>ANSWER (English)</b>(a) Critical 4, Stable 4 → I(4, 4) = 1.<br>(b) 3 information gains for the root (A1, A2, A3); 2 for a second-level node (the remaining attributes).<br>(c) A2: Short (2 Critical, 1 Stable) I = 0.918; Medium (2, 1) I = 0.918; Long (0, 2) I = 0. E(A2) = 3/8·0.918 + 3/8·0.918 + 2/8·0 = 0.69; Gain(A2) = 1 − 0.69 = 0.31.<br>(d) The Short and Medium branches are still impure, so the tree keeps growing until the attributes are exhausted or all leaves are pure — a fully grown tree results if no early stopping is applied.<br>(e) Change C060's A2 from Medium to Short, so it becomes identical to C020 (Many, Short, High) but with a different class; the contradiction forces the tree to use all attributes, giving depth 3. (Other logical answers accepted.)</div>
+<p>（code 核對：Gain(A1) = 0.189、Gain(A2) = 0.311、Gain(A3) = 0.061 → root = A2。）</p></div>
+<div class="practice"><span class="src">期中 A5</span>
+<p>答案 <b>A、D</b>：最多 leaf ＝ 4 × 5 × 4 = 80，出現喺每條 root-to-leaf 路徑都用晒 3 個 attributes 嘅時候。</p></div>
+
+<h3 id="pt3">Tutorial T3（官方答案）</h3>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 1 頁：T3 Q1 題目：Courier type（25 筆）</summary><figure><img src="img/T3A/p1.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 1 頁"><ul><li>Origin、Destination、Weight → Type（Parcel／Letter）。</li><li>頭 20 筆 train、後 5 筆 test。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 2 頁：T3 Q1 答案：root 同第二層</summary><figure><img src="img/T3A/p2.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 2 頁"><ul><li>I(10,10) = 1；Gain(Origin) = 0.17、Gain(Dest) = 0.0368、Gain(Weight) = 0.312 → root = Weight。</li><li>Weight = Light：I(5,10) = 0.918，Gain(Origin) = 0.151。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 3 頁：T3 Q1 答案：最終 tree 同 test accuracy</summary><figure><img src="img/T3A/p3.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 3 頁"><ul><li>Dest 第二層 Gain = 0.115 → Origin 揀咗；最終樹：Weight → Origin → Dest。</li><li>5 筆 test 除咗 parcel 25 全部分啱 → 80%。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 4 頁：T3 Q2：FRIDAY telecom usage</summary><figure><img src="img/T3A/p4.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 4 頁"><ul><li>(a) 4 個 attributes → depth 最多 4、最少 0。</li><li>(b) Gain(Income) = Gain(Education) = 0.67、Age 0.46、Marital 0.08 → root 揀 Income 或 Education。</li><li>(c) 揀 Income 嘅一套 rules。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 5 頁：T3 Q2 (c)(d)</summary><figure><img src="img/T3A/p5.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 5 頁"><ul><li>另一套 rules（Income + Marital Status）。</li><li>(d) Medium、Unknown、University、Married：兩棵樹答案唔同（High vs Low）。</li><li>更好做法：majority voting，或按 rule 覆蓋嘅 training records 數（3 vs 2）→ High。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 6 頁：T3 Q3：Regression tree 題目</summary><figure><img src="img/T3A/p6.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 6 頁"><ul><li>Table 1 恒生銀行收市價同 trend；Table 2 feature engineered：Today-3 … Today 嘅 trend → Tomorrow's Price。</li><li>要砌 regression tree、預測 3／1、4／1、5／1，計 MAD。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 7 頁：T3 Q3 答案：SDR 計算</summary><figure><img src="img/T3A/p7.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 7 頁"><ul><li>S(TP) = 0.6946（15 個值，除 n）；Today：Up 0.692（11）、Level 0.25（2）、Down 0.15（2）。</li><li>SDR(Today) = 0.134 最大（T-1 0.076、T-2 0.047、T-3 0.092）→ root = Today。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T3 FAQ（答案） 第 10 頁：T3 Q3 答案：最終樹同 MAD</summary><figure><img src="img/T3A/p10.jpg" loading="lazy" alt="Tutorial T3 FAQ（答案） 第 10 頁"><ul><li>Today = Down 104.45、Level 104.75、Up 再按 T-3、T-1、T-2 分。</li><li>預測 104.75、105.1、104.3（或 104.45）。</li><li>MAD 正確值係 (2.15 + 1.6 + 2.6)/3 = 2.117；答案紙寫 0.21167 少咗一個位。</li></ul></figure></details>
+<ul><li><b>Q1</b>（20 筆 training、5 筆 testing）：Gain(Origin) = 0.17、Gain(Dest) = 0.037、Gain(Weight) = 0.312 → root = Weight；Weight = Heavy 全部 Parcel；Weight = Light 再分：Gain(Origin) = 0.151 &gt; Gain(Dest) = 0.115 → Origin。Test accuracy 80%（只有 parcel 25 錯）。</li>
+<li><b>Q2</b>：Gain(Income) = Gain(Education) = 0.67、Age 0.46、Marital 0.08 → root 揀 Income 或 Education；depth 最多 4、最少 0；Medium + Married 嘅客分類結果視乎揀邊棵樹（可以用 majority voting／rule 覆蓋 record 數決定）。</li>
+<li><b>Q3</b>（regression tree）：S(TP) = 0.6946；SDR(Today) = 0.134 最大 → root = Today；Down → 104.45、Level → 104.75；Up 再按 T-3、T-1 分。3 日預測 MAD ＝ 2.117（官方答案寫 0.21167，(2.15 + 1.6 + 2.6)/3 實際係 2.117）。</li></ul>
+<div class="warn"><b>T3 Q3 官方答案嘅數</b>(|106.9 − 104.75| + |106.7 − 105.1| + |106.9 − 104.3|)/3 = (2.15 + 1.6 + 2.6)/3 = <b>2.117</b>；答案紙寫 0.21167 係少咗一個位。</div>
+
+<h2 id="drill">五、Drill：預測／變體題</h2>
+<div class="practice"><span class="src">Drill D1 · ID3 兩層（8 筆）</span>
+<div class="tw"><table><tr><th>#</th><th>Weather</th><th>Temp</th><th>Wind</th><th>Go</th></tr>
+<tr><td>1</td><td>Sunny</td><td>Hot</td><td>Weak</td><td>No</td></tr><tr><td>2</td><td>Sunny</td><td>Hot</td><td>Strong</td><td>No</td></tr>
+<tr><td>3</td><td>Cloudy</td><td>Hot</td><td>Weak</td><td>Yes</td></tr><tr><td>4</td><td>Rainy</td><td>Mild</td><td>Weak</td><td>Yes</td></tr>
+<tr><td>5</td><td>Rainy</td><td>Mild</td><td>Strong</td><td>No</td></tr><tr><td>6</td><td>Cloudy</td><td>Mild</td><td>Strong</td><td>Yes</td></tr>
+<tr><td>7</td><td>Sunny</td><td>Mild</td><td>Weak</td><td>Yes</td></tr><tr><td>8</td><td>Rainy</td><td>Hot</td><td>Weak</td><td>Yes</td></tr></table></div>
+<p>(a) 揀 root (b) 砌完整 tree (c) 寫 rules</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>(a) I(5,3) = 0.954。Gain(Weather) = 0.954 − [2/8·0 + 3/8·0.918 + 3/8·0.918] = <b>0.266</b>；Gain(Temp) = 0.049；Gain(Wind) = 0.159 → root = Weather。</p>
+<p>(b) Cloudy → Yes。Sunny（1,2,7）：Gain(Temp) = 0.918 → Hot → No、Mild → Yes。Rainy（4,5,8）：Gain(Wind) = 0.918 → Strong → No、Weak → Yes。</p>
+<p>(c) IF Weather = Cloudy THEN Yes；IF Sunny AND Temp = Hot THEN No；IF Sunny AND Temp = Mild THEN Yes；IF Rainy AND Wind = Strong THEN No；IF Rainy AND Wind = Weak THEN Yes。Training accuracy 100%。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D2 · Regression tree（SDR）</span>
+<div class="tw"><table><tr><th>Flat</th><th>Garden</th><th>Floor</th><th>Rent ($k)</th></tr>
+<tr><td>1</td><td>Y</td><td>Low</td><td>30</td></tr><tr><td>2</td><td>Y</td><td>High</td><td>36</td></tr><tr><td>3</td><td>N</td><td>Low</td><td>20</td></tr>
+<tr><td>4</td><td>N</td><td>High</td><td>24</td></tr><tr><td>5</td><td>Y</td><td>High</td><td>40</td></tr><tr><td>6</td><td>N</td><td>Low</td><td>22</td></tr></table></div>
+<p>用 SDR 揀 root，寫每個 leaf 嘅預測。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>S(Rent) = 7.364（mean 28.67）。Garden：Y {30, 36, 40} mean 35.33、S = 4.110；N {20, 24, 22} mean 22、S = 1.633 → S(T, Garden) = 2.871、SDR = <b>4.492</b>。Floor：High {36, 24, 40} S = 6.799；Low {30, 20, 22} S = 4.320 → S(T, Floor) = 5.560、SDR = 1.804。→ root = Garden；預測：Garden = Y → 35.33k、N → 22k。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D3 · Max leaves／depth</span>
+<p>4 個 attributes 分別有 2、3、3、2 個值。最多幾多個 leaf？最大 depth？</p>
+<details class="ans"><summary>睇答案</summary><div><p>最多 leaf ＝ 2 × 3 × 3 × 2 = <b>36</b>；最大 depth ＝ <b>4</b>（每條路用晒 4 個 attribute）；最少 depth ＝ 0。</p></div></details></div>
+
+<h2 id="fill">六、填充／互動表</h2>
+<div class="practice fill"><span class="src">填充 F1 · 期中 B3 Gain 計算</span>
+<p>8 個 cases：Critical 4、Stable 4。答 3 個小數位（用試卷俾嘅 I 值：I(1,2) = 0.918、I(3,1) = 0.811、I(1,1) = 1）。</p>
+<div class="tw"><table><tr><th>項目</th><th>答案</th></tr>
+<tr><td>I(4,4)</td><td><input class="blank" data-ans="1§1.000"></td></tr>
+<tr><td>E(A1)（Few: 1C 3S；Many: 3C 1S）</td><td><input class="blank" data-ans="0.811"></td></tr>
+<tr><td>Gain(A1)</td><td><input class="blank" data-ans="0.189"></td></tr>
+<tr><td>E(A2)</td><td><input class="blank" data-ans="0.689§0.69§0.688"></td></tr>
+<tr><td>Gain(A2)</td><td><input class="blank" data-ans="0.311§0.31§0.312"></td></tr>
+<tr><td>Root attribute</td><td><input class="blank" data-ans="A2"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F2 · 2025 B2 預測值（$，整數）</span>
+<div class="tw"><table><tr><th>Split</th><th>Size 2099, 3 bed</th><th>Size 2101, 3 bed</th></tr>
+<tr><td>A（Size &gt; 2100）</td><td><input class="blank" data-ans="329000§329,000"></td><td><input class="blank" data-ans="488333§488,333"></td></tr>
+<tr><td>B（Bedrooms ≥ 4）</td><td><input class="blank" data-ans="305000§305,000"></td><td><input class="blank" data-ans="305000§305,000"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<h2 id="mcq">七、T/F + MC</h2>
+<div class="mcq" data-set="A"><script type="application/json">[
+{"t":"期中 A5","s":"<p>A decision tree uses 3 categorical attributes with 4, 5 and 4 values. Which statements about the maximum number of leaf nodes are true?</p>","o":["It is 4 × 5 × 4 = 80.","It is 4 + 5 + 4 = 13.","It is 79.","It occurs when every root-to-leaf path uses all three attributes.","It is 2³ = 8."],"a":[0,3],"why":"期中官方答案 A、D。","ox":["每個值組合一個 leaf。","呢個係 internal branch 數嘅錯誤諗法。","冇理由減 1。","正確。","只適用於 binary attributes。"],"kw":"∏ v_i","trap":"將 categorical 當 binary。","long":"T3 Q2：depth 最多 ＝ attribute 數（4），最少 0。"},
+{"t":"Entropy","s":"<p>A node has 3 positive and 3 negative examples. Its information I(3,3) equals …</p>","o":["0","0.5","1","1.5"],"a":2,"why":"一半一半 → 最亂 → 1。","ox":["Pure 先係 0。","錯。","正確。","3 類先可能 1.5。"],"kw":"max entropy for 2 classes = 1","trap":"以為 = 0.5。","long":"期中 B3(a) 3 分：I(4,4) = 1。"},
+{"t":"Gain","s":"<p>Which attribute does ID3 choose at a node?</p>","o":["The one with the highest entropy E(A)","The one with the highest information gain","The one with the most values","The first attribute in the table"],"a":1,"why":"Gain 最大 ＝ E(A) 最細。","ox":["E(A) 越細越好。","正確。","Gain 偏好多值 attribute 係缺點，但唔係規則。","唔係。"],"kw":"max Gain(A) = I − E(A)","trap":"揀 E 最大。","long":"寫：Gain(BP) = 0.877 is the highest, so BP is the root."},
+{"t":"Weights","s":"<p>E(A) is computed as …</p>","o":["the simple average of I(p_i, n_i)","the weighted average of I(p_i, n_i) using (p_i + n_i)/(p + n)","the maximum I(p_i, n_i)","I(p, n) − Gain(A) + 1"],"a":1,"why":"Slide 18。","ox":["要加權。","正確。","錯。","錯。"],"kw":"E(A) = Σ (p_i+n_i)/(p+n) I(p_i,n_i)","trap":"唔乘權重。","long":"每行寫 (size/total) × I。"},
+{"t":"Stopping","s":"<p>Which are stopping conditions for tree partitioning?</p>","o":["All samples at the node belong to the same class","No remaining attributes (use majority voting)","No samples left","The tree has depth 2"],"a":[0,1,2],"why":"Slide 15 三個條件。","ox":["Pure。","Majority voting。","冇 sample。","唔係固定深度（除非 pre-pruning）。"],"kw":"pure / no attribute / no sample","trap":"漏 majority voting。","long":"2024 b、T3 Q3 嘅 leaf 都用 majority／average。"},
+{"t":"Overfitting","s":"<p>Post-pruning means …</p>","o":["stop splitting early if the gain is below a threshold","grow a full tree, then remove branches, using separate data to pick the best pruned tree","removing training records","using information gain instead of Gini"],"a":1,"why":"Slide 20。","ox":["呢個係 pre-pruning。","正確。","唔係。","無關。"],"kw":"pre- vs post-pruning","trap":"兩樣撈亂。","long":"答 overfitting 題：too many branches reflecting noise → poor accuracy on unseen data → pre/post-pruning。"},
+{"t":"T/F","s":"<p>If two training records have identical attribute values but different classes, a decision tree can still reach 100% training accuracy.</p>","o":["True","False"],"a":1,"why":"去到同一個 leaf，只可以俾一個 class。","ox":["錯。","正確（slide 21 Q1、期中 B3e）。"],"kw":"contradicting records","trap":"以為樹夠深就得。","long":"期中 B3(e)：改 C060 令佢同 C020 矛盾 → depth 3。"},
+{"t":"Regression","s":"<p>In a regression tree, the prediction at a leaf is …</p>","o":["the majority class","the average of the target values in the leaf","the median of the attributes","the SD of the leaf"],"a":1,"why":"Slide 25、27。","ox":["Classification tree 先用。","正確。","錯。","SD 用嚟揀 split。"],"kw":"leaf = mean","trap":"用 majority。","long":"2025 B2 (a)(b) 就係計 mean。"},
+{"t":"SDR","s":"<p>Which split attribute is chosen in a regression tree?</p>","o":["Smallest SDR","Largest SDR","Largest CV","Largest number of branches"],"a":1,"why":"SDR = S(T) − S(T,X)，越大即分完越整齊。","ox":["錯。","正確。","CV 用嚟決定停唔停。","無關。"],"kw":"max SDR","trap":"同 S(T,X) 撈亂（S(T,X) 要細）。","long":"2025 (c)：S(T,B) 57,985 &lt; S(T,A) 68,593 → B 好啲。"},
+{"t":"SD","s":"<p>The standard deviation used in L4's regression tree divides by …</p>","o":["n","n − 1"],"a":0,"why":"Slide 27 公式除 n；T3 0.6946 都係除 n。","ox":["正確。","sample SD 會得 0.7189。"],"kw":"population SD","trap":"計數機 SD 鍵可能係 σ_{n−1}。","long":"考試寫公式 S = √(Σ(x − x̄)²/n)。"},
+{"t":"Missing","s":"<p>Which are reasonable ways to classify a record with a missing value using a decision tree?</p>","o":["Fill the value with the attribute's mode (or the mode among similar records)","Follow all branches and combine them weighted by branch proportions","Delete the record and refuse to classify","If the tree does not test that attribute, classify directly"],"a":[0,1,3],"why":"2024 B2(b) 嘅做法。","ox":["常用。","Probabilistic。","題目要你分類。","最簡單。"],"kw":"mode imputation / weighted branches","trap":"亂估。","long":"寫清楚用咩方法填、點解。"},
+{"t":"2022 Q2c","s":"<p>When several strong association rules match a record for classification, a sensible choice is to use …</p>","o":["the rule with the highest confidence (ties: higher support / more specific)","the rule with the lowest support","a random rule","the shortest rule only"],"a":0,"why":"Association-based classification（L4b slide 11 概念）。","ox":["正確。","錯。","唔合理。","唔一定。"],"kw":"rank by confidence","trap":"唔講排序準則。","long":"或者用 confidence-weighted voting。"},
+{"t":"Concept","s":"<p>Clustering is an example of …</p>","o":["supervised learning","unsupervised learning"],"a":1,"why":"Training data 冇 class label。","ox":["Classification 先係。","正確。"],"kw":"label vs unlabelled","trap":"—","long":"Revision class「Important Concepts」有呢條。"}
+]</script></div>
+
+<h2 id="short">八、短答題</h2>
+<div class="practice"><span class="src">短答 S1</span>
+<p class="q">Describe the two-step classification process.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>(1) Model construction: a training set whose tuples have known class labels is used to build a model (e.g. a decision tree or classification rules). (2) Model usage: the model's accuracy is first estimated on an independent test set (percentage of correctly classified test samples); if acceptable, the model is used to classify future (unseen) data. The test set must be independent of the training set to avoid over-fitting.</div></div></details></div>
+<div class="practice"><span class="src">短答 S2</span>
+<p class="q">Why may a decision tree overfit, and how can this be avoided?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>A fully grown tree may have too many branches that reflect noise or outliers in the training data, giving high training accuracy but poor accuracy on unseen samples. Overfitting is avoided by pre-pruning (stop splitting when the goodness measure falls below a threshold) or post-pruning (grow the full tree, then remove branches, using a separate data set to choose the best pruned tree).</div></div></details></div>
+<div class="practice"><span class="src">短答 S3</span>
+<p class="q">How is a regression tree different from a classification tree?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>The construction procedure is similar, but the leaves hold continuous values (the average of the target in the leaf) instead of class labels; splits are chosen by the largest standard deviation reduction (impurity = squared deviations from the mean) instead of information gain; splitting stops when the coefficient of variation is small enough; and performance is measured by RMSE / MAD instead of accuracy.</div></div></details></div>
+
+<h2 id="faq">九、常見疑問</h2>
+<dl class="faq">
+<dt>Q1. Gain 打和點算？</dt><dd>任揀一個並寫明「tie, choose X」。如果下面嘅題目（例如 missing value）會受影響，揀一個令後面易做嘅（2024：揀 BP，033 就唔使填 Sugar）。</dd>
+<dt>Q2. 計 accuracy 用邊啲 records？</dt><dd>題目寫 training 就用 training records（2024 用晒 7 個）；T3 Q1 用頭 20 個 train、後 5 個 test，所以 test accuracy 係 4/5 = 80%。</dd>
+<dt>Q3. 3 類點計 I？</dt><dd>\(I(c_1,c_2,c_3) = -\sum \frac{c_i}{N}\log_2\frac{c_i}{N}\)；試卷有俾 I(1,2,1) = 1.5、I(2,3,2) = 1.557。</dd>
+<dt>Q4. 數字 attribute（例如 Size）點樣用 ID3？</dt><dd>預先 discretize（例如 Size &gt; 2100），或者用 regression tree 嘅 split 方式（每個可能 split 點都試）。</dd>
+<dt>Q5. Regression tree 幾時停？</dt><dd>CV 細過某個 threshold，或者一組只剩好少 samples（T3：Down、Level 各得 2 筆就直接用平均）。</dd>
+<dt>Q6. 2022 Q2 嘅最後兩日都喺 training 入面，點解仲要分類？</dt><dd>題目話 seven records 全部用嚟 train，所以呢個其實係睇 training accuracy；照計就得。</dd>
+</dl>

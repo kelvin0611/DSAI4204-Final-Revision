@@ -1,0 +1,124 @@
+L7|3|Density-based Approaches
+點解用 density-based：搵任意形狀嘅 cluster；cluster ＝ 密集區域，被低密度區域分隔。
+DBSCAN 係第一個 density-based clustering。
+其他方法：OPTICS（density based cluster-ordering）、DENCLUE（唔使識細節）。
+L7|4|DBSCAN 全名
+Density Based Spatial Clustering of Applications with Noise，Ester、Kriegel、Sander、Xu（KDD96）。
+藍字定義：a cluster is a maximal set of density-connected points。
+可以喺有 noise 嘅 spatial database 搵任意形狀 cluster；下面有可視化工具連結。
+L7|5|Density-Based Clustering：Basic Idea
+Cluster ＝ data space 入面嘅密集區域，被較低密度區域分隔（右上藍底圖）。
+下面三幅：k-medoid（k = 4）用直線切，彎曲／環形 cluster 被亂切 → 「Are these reasonable?」唔合理。
+帶出 DBSCAN 嘅需要。
+L7|6|Basic Concept：ε 同 MinPts
+直覺：cluster 入面每點附近嘅密度要超過某個 threshold；同一 cluster 嘅點喺空間上連住。
+兩個參數：ε（半徑）定義 N_ε(p) = {q ∈ D | dist(p,q) ≤ ε}；MinPts（鄰域入面最少幾多點）。
+留意 ≤ ε，同埋 q 可以係 p 自己。
+L7|7|ε-Neighborhood
+N_ε(p) ＝ 距離 p 唔超過 ε 嘅所有點。
+High density ＝ ε 圈內至少 MinPts 點。
+圖：MinPts = 4，p 嘅圈有 4 點（high），q 嘅圈得 3 點（low）——數埋自己。
+L7|8|Core, Border & Outlier
+ε = 1 unit、MinPts = 5 嘅圖：Core 喺 cluster 內部、Border 喺邊、Outlier 自己一粒。
+Core：ε 內點數 ≥ MinPts（slide 寫 more than，但例子同 T6 都用 ≥）。
+Border：少過 MinPts 但喺 core 嘅圈內；Noise／outlier：兩樣都唔係。
+L7|9|Example（MinPts = 3）
+M、P、O、R 係 core：每個 ε 圈內至少 3 點。
+Q、S 冇夠 3 點，但喺 core 圈內 → border。
+圖入面箭咀示範由 core 一步步 reach 落去。
+L7|10|Directly density-reachable
+q 喺 p 嘅 ε 圈內，而且 p 係 core → q directly density-reachable from p。
+MinPts = 4：p 係 core、q 唔係 → p 唔係 directly reachable from q。
+結論：density-reachability 唔對稱（asymmetric）。
+L7|11|Density-reachable（chain）
+p ← p2 ← p1 ← q 一條鏈，每步都 directly reachable（MinPts = 7）。
+p 係（間接）density-reachable from q。
+q 係咪 reachable from p？要睇 p2 係咪 directly reachable from p（p 唔係 core 就唔得）。
+L7|12|Density-Connectivity
+Reachable 唔對稱，唔適合描述 cluster。
+Density-connected：p、q 都由同一個 o density-reachable。
+Density-connectivity 係對稱嘅（圖：o 向左右兩邊 reach 到 p、q）。
+L7|13|Formal Description of Cluster
+Cluster C 要滿足兩個條件：Connected（每對點都 density-connected）。
+Maximal：p ∈ C 而 q density-reachable from p ⇒ q ∈ C。
+直覺：唔可以再加點而唔破壞 connectedness，亦唔可以漏走 reachable 嘅點。
+L7|14|Why Connectedness Alone Is Not Enough?
+1-D 例子 A=0 … E=4，ε = 2、MinPts = 3。
+表：A 圈內 A, B, C（3）；B 4；C 5；D 4；E 3 → 全部 core（距離剛好 2 都計）。
+真正 cluster ＝ {A, B, C, D, E}。
+L7|15|Connected but Non-Maximal Subset
+{A, B, C} connected，但 D 可以由佢 reach 到而唔喺入面 → 唔 maximal。
+{B, C, D}、{C, D, E}、{A, B, C, D} 都係 connected 但唔 maximal（紅色 ✗）。
+Maximality 令答案唯一：{A, B, C, D, E}。
+L7|16|DBSCAN: The Algorithm
+所有點標 unvisited；隨機揀一個 unvisited 點 p。
+p 係 core → 開新 cluster，將鄰居排隊，鄰居係 core 就繼續擴展。
+p 唔係 core → 暫時標 noise（之後可能變 border）；重複到全部 visited。
+L7|17|DBSCAN Algorithm: Example（1）
+參數 ε = 2 cm、MinPts = 3；下面係 Ester et al. 1996 原始 pseudo code。
+第一步：喺左邊一堆點揀一個 core，開始畫圈擴展。
+L7|18|DBSCAN Algorithm: Example（2）
+左邊 cluster 擴展完（橙色）。
+揀到中間嗰點：圈內得自己 → 唔夠 MinPts → 標 NOISE（provisional）。
+L7|19|DBSCAN Algorithm: Example（3）
+再揀右邊一堆，圈套圈擴展成第二個 cluster。
+最後：兩個 clusters ＋ 1 個 noise。
+L7|20|Cluster growing process（1）
+MinPts = 5：1. 睇 p 嘅 ε 圈；2. 少過 MinPts 就標 outlier 繼續下一點；3. 夠就將所有鄰居放入 cluster C。
+第二個框：喺 C 入面揀未處理嘅 core p1，將佢嘅鄰居加入 C；冇 core 未處理就完成。
+淺藍 ＝ 已放入 C 但未處理嘅點。
+L7|21|Cluster growing process（2）
+一路揀 C 入面嘅 core（紅點）再擴展，圈一路移動。
+直到 C 入面冇未處理嘅 core → The final C1。
+啡色點係已處理嘅 core。
+L7|22|Pictorial Example
+左：原始點；右：ε = 10、MinPts = 4 嘅分類。
+綠 ＝ core、藍 ＝ border、紅 ＝ outliers。
+L7|23|When DBSCAN Works Well
+Resistant to noise。
+可以處理唔同形狀同大小嘅 clusters（右圖每個字母係一個 cluster）。
+L7|24|When DBSCAN Does NOT Work Well
+左：原始點有三種密度。
+右上 Eps = 9.92：疏嘅 cluster 搵到但密嘅黐埋；右下 Eps = 9.75：疏嘅變晒 noise。
+兩個缺點：cannot handle varying densities；sensitive to parameters。
+L7|25|Sensitive to Parameters
+上：MinPts = 4，Eps 0.5 vs 0.4 → 大圓形 cluster 由一個變成好多碎片。
+下：Eps 5.0、3.5、3.0 → 兩個菱形越切越碎。
+考試 (f) 題：ε 細 → cluster 碎、noise 多。
+L7|26|Determining ε and MinPts（1）
+Cluster：密度高過 ε、MinPts 定義嘅 threshold。
+想法：用最唔密嗰個 cluster 嘅密度做參數；heuristic：睇 k-nearest neighbours 嘅距離。
+k-distance(p) ＝ p 去第 k 近鄰嘅距離；k-distance plot ＝ 所有點嘅 k-distance 由大到細排。
+L7|27|Determining ε and MinPts（2）
+3-distance plot 例子：左邊陡（noise），轉角 first valley 嘅 border object。
+MinPts default ＝ 2 × d − 1（d ＝ dimension）。
+用者喺 MinPts-distance plot 揀 border object o，ε ＝ MinPts-distance(o)。
+L7|28|Discussion：Advantages / Disadvantages
+Advantages：任意形狀同大小；cluster 數自動決定；可以分離 noise。
+Disadvantages：參數難定；有時對參數非常敏感。
+L7|29|Take-home Messages
+Cluster analysis 按相似度分組；density-based 考慮密度同 connectivity。
+應用：social network graph、GPS spatial clustering、farming data（2023 B3、2025 B4 GPS 都係呢類 context）。
+T6A|1|T6 Q1（官方答案）＝ 2022 Q4 嘅圖
+ε = 1.9、MinPts = 4；右邊表列每點 #Pts。
+Core 2、5、11（紅）；border 1、10、12、3、4、6、7、8（黃）；noise 9（交叉）。
+兩個 bounded regions ＝ 兩個 clusters。
+T6A|2|T6 Q2（官方答案）＝ 2024 B3 嘅圖
+Core 1、2、5、8、9；border 3、6、10、11；noise 4、7、12。
+官方註：點 3 屬左或右視乎 core 8、9 邊個先處理。
+2025 B3 再加 13、14 兩點重用呢張圖。
+Q4|3|Quiz 4 Q3（DBSCAN，附解釋）
+答 D、E：DBSCAN 可以 0 cluster（全部 noise）；可以搵任意、非球形 cluster。
+A 錯：唔係優化 intra／inter-cluster similarity；B 錯：多維都得；C 錯：唔可以指定 cluster 數。
+PP25|4|2025 B3（k-means + DBSCAN）
+14 點；(a)(b) 係 k-means（見 P5），(c) i–iv 係 DBSCAN，ε = 1.9、MinPts = 4。
+右邊 reference ε = 1.9 圓圈，同格仔比例一樣。
+PP24|4|2024 B3（DBSCAN）
+12 點，e = 1.9、MinPts = 4；(a)–(f) 全部 DBSCAN。
+(e) 要加最少點令到有 3 個 clusters；(f) 評論參數影響。
+PP23|5|2023 B3（graph DBSCAN）
+Fig.2 6 個 users 嘅 graph；Fig.3 adjacency matrix；Fig.4 dissimilarity matrix d(i, j)。
+要 think、propose、describe：點樣將 ε、MinPts 用落呢個 context。
+PP22|6|2022 Q4（DBSCAN 參數題）
+12 點（同 T6 Q1），ε = 1.9。
+(a)–(d) 搵令到 1 cluster／0 cluster 嘅參數；(e) 點揀參數；(f) varying density。

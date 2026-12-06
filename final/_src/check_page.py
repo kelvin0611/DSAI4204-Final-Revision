@@ -27,7 +27,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(500)
             r = pg.evaluate("""()=>{const W=document.documentElement.clientWidth;const over=[];
               document.querySelectorAll('main *').forEach(e=>{const R=e.getBoundingClientRect();
-                if(R.right>W+1 && !e.closest('.tw,.katex-display,.katex-mathml,pre,.fx,figure.fig,#lb,nav') ) over.push(e.tagName+'.'+e.className+':'+(e.textContent||'').slice(0,40))});
+                if(R.right>W+1 && !e.closest('.tw,.katex,.katex-display,pre,.fx,figure.fig,#lb,nav') ) over.push(e.tagName+'.'+e.className+':'+(e.textContent||'').slice(0,40))});
               return {sw:document.documentElement.scrollWidth,cw:W,over:over.slice(0,8),nover:over.length,
                 ke:document.querySelectorAll('.katex-error').length,kx:document.querySelectorAll('.katex').length,
                 raw:[...document.querySelectorAll('main p,main li,main td,.exp')].filter(e=>/\\\\\\(|\\$\\$/.test(e.textContent)).length}}""")
