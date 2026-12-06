@@ -1,0 +1,353 @@
+<!DOCTYPE html><html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>DSAI4204 Final 總覽：Data Mining &amp; Data Warehousing</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"><style>
+:root{color-scheme:light;--bg:#F2F4F7;--card:#FFFFFF;--ink:#15202B;--mut:#566273;--line:#D2D9E1;--acc:#BF4A14;--acc2:#0B7472;--soft:#D9EFEE;--ok:#17733A;--okbg:#DCF1E3;--bad:#B42318;--badbg:#FADFDB;--code:#E9EDF2;--warn:#8F6200;--warnbg:#F6EBCB;--blue:#3D4BAA;--bluebg:#E2E6F8;--accbg:#FAE6DA}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif}
+nav.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+nav.top::-webkit-scrollbar{display:none}
+nav.top a{flex:none;text-decoration:none;color:var(--mut);font-size:14px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+nav.top a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:26px;line-height:1.3;margin:12px 0 4px}h2{font-size:21px;margin:40px 0 10px;padding-top:8px;border-top:2px solid var(--ink)}
+h3{font-size:17px;margin:26px 0 8px}h4{font-size:15px;margin:18px 0 6px;color:var(--acc2)}
+.sub{color:var(--mut);margin:0 0 16px}
+p,li,td,th{overflow-wrap:anywhere}
+a{color:var(--acc2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+pre code{background:none;padding:0;font-size:inherit}
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.c,th.c{text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.toc{columns:2;column-gap:20px;font-size:14.5px;padding-left:18px}@media(max-width:560px){.toc{columns:1}}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin-right:4px;vertical-align:middle}
+.t-must{background:var(--badbg);color:var(--bad);border-color:transparent}.t-likely{background:var(--warnbg);color:var(--warn);border-color:transparent}.t-know{background:var(--okbg);color:var(--ok);border-color:transparent}
+.tip,.warn,.memo{padding:10px 14px;margin:12px 0;border-left:4px solid}
+.tip{background:var(--soft);border-color:var(--acc2)}.warn{background:var(--warnbg);border-color:var(--warn)}.memo{background:var(--okbg);border-color:var(--ok)}
+.tip>b:first-child,.warn>b:first-child,.memo>b:first-child{display:block;margin-bottom:2px}
+.tip ul,.warn ul,.memo ul{margin:4px 0;padding-left:20px}
+.key{background:var(--accbg);border-left:4px solid var(--acc);padding:12px 16px;margin:14px 0}
+.key>b:first-child{display:block;color:var(--acc);margin-bottom:4px}
+.key ul{margin:4px 0;padding-left:20px}
+details.ans{border:1px dashed var(--acc);border-radius:10px;margin:10px 0;background:var(--card)}
+details.ans>summary{cursor:pointer;padding:8px 14px;color:var(--acc);font-weight:600;list-style:none}
+details.ans>summary::-webkit-details-marker{display:none}
+details.ans>summary::before{content:"▸ "}details.ans[open]>summary::before{content:"▾ "}
+details.ans>div{padding:0 14px 12px}
+.q{font-weight:600;margin-top:18px}
+.faq dt{font-weight:600;margin-top:16px}.faq dd{margin:4px 0 0 0;padding-left:12px;border-left:2px solid var(--line)}
+.faq dd ul{margin:4px 0;padding-left:18px}
+svg{max-width:100%;height:auto;display:block;margin:10px auto}
+.katex svg{margin:0;max-width:none}
+svg text{fill:var(--ink);font-family:inherit}
+svg .ln{stroke:var(--ink);fill:none;stroke-width:1.4}
+svg .bx{fill:var(--card);stroke:var(--ink);stroke-width:1.2}
+svg .hl{fill:var(--soft);stroke:var(--acc2);stroke-width:1.4}
+svg .ac{fill:var(--accbg);stroke:var(--acc);stroke-width:1.4}
+svg .gy{fill:#E6E8EC;stroke:#9AA4B1;stroke-width:1.2}
+svg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.4}
+svg .wn{fill:var(--warnbg);stroke:var(--warn);stroke-width:1.4}
+svg .ok{fill:var(--okbg);stroke:var(--ok);stroke-width:1.4}
+svg .small{font-size:11px;fill:var(--mut)}svg .b{font-weight:700}
+svg .tacc{fill:var(--acc);font-weight:700}svg .tok{fill:var(--ok);font-weight:700}svg .tbad{fill:var(--bad);font-weight:700}
+.done{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:6px 0 0}
+.done input{width:18px;height:18px}
+.concept{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 16px 12px;margin:18px 0}
+.concept>h3{margin-top:14px}
+.lab{display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--acc2);border-radius:6px;padding:1px 8px;margin:14px 0 4px}
+.lab.why{background:var(--blue)}.lab.pic{background:var(--warn)}.lab.eg{background:var(--acc)}.lab.trap{background:var(--bad)}.lab.one{background:var(--ink)}
+.one{font-weight:600;background:var(--soft);border-radius:8px;padding:6px 10px;margin:6px 0}
+figure.fig{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+figure.fig svg{max-width:420px}
+figure.fig figcaption{font-size:13.5px;color:var(--mut);text-align:center;margin-top:6px}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 10px 8px 42px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+ol.steps>li::before{content:counter(s);position:absolute;left:10px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--acc2);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:22px}
+.fx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:12px 0;overflow-x:auto;text-align:center}
+.katex-display{margin:.4em 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.practice{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 16px;margin:16px 0}
+.practice .src{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut);display:block}
+.practice h4{margin-top:6px}
+.read{background:var(--bluebg);border-radius:10px;padding:8px 12px;margin:10px 0}
+.read>b:first-child{display:block;color:var(--blue)}
+.read ul{margin:4px 0;padding-left:20px}
+.k3{background:var(--accbg);border-radius:10px;padding:8px 12px;margin:10px 0}
+.k3>b:first-child{display:block;color:var(--acc)}
+.k3 ul,.k3 ol{margin:4px 0;padding-left:20px}
+.eng{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px}
+.eng>b:first-child{display:block;font-size:12.5px;color:var(--mut);letter-spacing:.04em}
+.mark{background:var(--okbg);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:14.5px}
+.mark>b:first-child{display:block;color:var(--ok)}
+.mark ul{margin:4px 0;padding-left:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.prog{display:flex;flex-direction:column;gap:6px}.prog .row{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;border-bottom:1px solid var(--line);padding:4px 0}
+/* MCQ */
+.mcq{margin:18px 0}
+.mcq .bar{position:sticky;top:46px;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mcq .bar button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:3px 10px;cursor:pointer}
+.mq{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.mq .stem{margin-bottom:8px}.mq .stem p{margin:4px 0}
+.mq .num{font-size:12px;color:var(--mut)}
+.mq .multi{font-size:12px;font-weight:700;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:0 6px;margin-left:6px}
+.opt{display:flex;gap:8px;width:100%;text-align:left;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
+.opt>span:first-child{font-weight:700;color:var(--mut);flex:none}.opt>span:last-child{overflow-wrap:anywhere;min-width:0}
+.opt.pick{border-color:var(--blue);background:var(--bluebg)}
+.opt.right{background:var(--okbg);border-color:var(--ok)}.opt.wrong{background:var(--badbg);border-color:var(--bad)}.opt.miss{border:2px dashed var(--ok)}
+.opt:disabled{cursor:default;opacity:1}
+.mq .submit{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:5px 12px;cursor:pointer;margin-top:4px}
+.exp{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--soft);font-size:14.5px;overflow-wrap:anywhere}
+.exp .v{font-weight:700}.exp ul{margin:4px 0;padding-left:18px}.exp li{margin:2px 0}
+.exp .h{display:block;font-weight:700;color:var(--acc2);margin-top:6px;font-size:13px}
+/* fill */
+input.blank{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:5px;padding:1px 4px;margin:0 1px;max-width:100%}
+input.blank.ok{border-color:var(--ok);background:var(--okbg)}input.blank.bad{border-color:var(--bad);background:var(--badbg)}input.blank.shown{border-style:dashed}
+.bn{display:inline-block;min-width:1.35em;text-align:center;font-size:10.5px;font-weight:600;color:var(--card);background:var(--acc);border-radius:999px;margin-right:2px}
+.fillbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.btn{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.fillmsg{font-size:13.5px;color:var(--mut)}
+/* stacked tables on phones */
+@media(max-width:600px){table.stack tr:first-child:has(th){display:none}table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+table.stack tr{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:var(--card);padding:4px 0}
+table.stack td{border:0;border-bottom:1px dashed var(--line);padding:6px 12px}table.stack td:last-child{border-bottom:0}
+table.stack td::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--acc2)}}
+/* screenshots */
+details.shot{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:10px 0}
+details.shot>summary{cursor:pointer;padding:8px 12px;font-size:14px;color:var(--acc2);font-weight:600;list-style:none}
+details.shot>summary::-webkit-details-marker{display:none}
+details.shot>summary::before{content:"▸ "}details.shot[open]>summary::before{content:"▾ "}
+details.shot>figure{margin:0;padding:0 12px 10px}
+details.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}
+details.shot ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}
+details.shot li{margin:3px 0}
+details.shot.paper>summary{color:var(--acc)}
+#lb{position:fixed;inset:0;z-index:100;background:rgba(10,15,20,.92);display:none;overflow:auto;cursor:zoom-out}
+#lb.on{display:block}#lb img{display:block;width:auto;max-width:none;min-width:100%;margin:0 auto}
+@media(min-width:900px){#lb img{min-width:0;max-width:96vw;margin:2vh auto}}
+#lb .x{position:fixed;top:10px;right:12px;color:#fff;font-size:15px;background:rgba(0,0,0,.5);border-radius:8px;padding:4px 10px}
+footer{color:var(--mut);font-size:13px;text-align:center;margin-top:50px}
+.nowrap{white-space:nowrap}.mono{font-family:ui-monospace,Menlo,monospace}
+</style></head><body data-page="index.html"><nav class="top"><a href="index.html" class=on>總覽</a><a href="P1-arm.html">P1 ARM</a><a href="P2-seqarm.html">P2 Seq ARM</a><a href="P3-tree.html">P3 Tree</a><a href="P4-nb-knn-ens.html">P4 NB·kNN·Ensemble</a><a href="P5-kmeans-hier.html">P5 k-means·Hier</a><a href="P6-dbscan.html">P6 DBSCAN</a><a href="P7-preprocess.html">P7 Preprocess·FE</a><a href="P8-dw.html">P8 DW</a></nav><main><h1>DSAI4204 Final 總覽：Data Mining &amp; Data Warehousing</h1>
+<p class="sub">8 頁溫習 ＋ 一份 mock paper · 以 2022–2025 期考、2026 期中、Tutorial FAQ、Quiz 做核心 · 所有數字用 Python 核對過</p>
+<ul class="toc">
+<li><a href="#fmt">一、考試格式</a></li><li><a href="#prog">二、進度</a></li>
+<li><a href="#map">三、8 頁導覽</a></li><li><a href="#papers">四、歷年 Section B 對照</a></li>
+<li><a href="#pred">五、預測</a></li><li><a href="#mockA">六、Mock Section A</a></li>
+<li><a href="#mockB">七、Mock Section B</a></li><li><a href="#must">八、Cheat sheet 必抄</a></li><li><a href="#trap">九、常見錯誤</a></li></ul>
+
+<h2 id="fmt">一、考試格式</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>2 小時；2025 卷：14 題共 100 分 → Section A 約 20 分（10 條短題／選擇），Section B 4 條長題各 20 分（80%）。</li>
+<li>2025 准帶 <b>兩張 A4 cheat sheets</b>（2024 係三張）＋ standard calculator；今年假設同 2025 一樣。</li>
+<li>Section B 由 2023 起固定次序：<b>B1 sequential ARM → B2 classification → B3 clustering → B4 preprocessing ＋ data warehouse</b>。</li>
+<li>期中 Part A 用 multi-select（+1 對、−1 錯、最低 0）；Section A 好可能同樣格式，本頁 mock 都用呢種計分。</li>
+<li>每份卷都寫「Write down your assumption(s) when necessary」→ 打和、tie、normalize 與否都要寫 assumption。</li></ul></div>
+<div class="warn"><b>考試日期</b>：你未話我知確實日期，呢度用 2025 格式（12 月中、兩張 A4）。知道日期後可以喺 STATUS.md 補返。</div>
+
+<h2 id="prog">二、進度</h2>
+<p>每頁 h2 旁邊有「溫完」剔格；MC 做完會記低分數（存喺你部機嘅 browser）。</p>
+<div id="progress" class="prog" data-pages="[[&quot;index.html&quot;, &quot;總覽&quot;], [&quot;P1-arm.html&quot;, &quot;P1 ARM&quot;], [&quot;P2-seqarm.html&quot;, &quot;P2 Seq ARM&quot;], [&quot;P3-tree.html&quot;, &quot;P3 Tree&quot;], [&quot;P4-nb-knn-ens.html&quot;, &quot;P4 NB·kNN·Ensemble&quot;], [&quot;P5-kmeans-hier.html&quot;, &quot;P5 k-means·Hier&quot;], [&quot;P6-dbscan.html&quot;, &quot;P6 DBSCAN&quot;], [&quot;P7-preprocess.html&quot;, &quot;P7 Preprocess·FE&quot;], [&quot;P8-dw.html&quot;, &quot;P8 DW&quot;]]"></div>
+
+<h2 id="map">三、8 頁導覽</h2>
+<div class="tw"><table class="stack"><tr><th>頁</th><th>內容</th><th>考法</th><th>優先</th></tr>
+<tr><td><a href="P1-arm.html">P1 ARM</a></td><td>Support、confidence、Apriori（join／prune）、rule generation、lift</td><td>期中 B1、2022 Q1(a)、Section A 概念</td><td><span class="tag t-know">基礎</span></td></tr>
+<tr><td><a href="P2-seqarm.html">P2 Seq ARM</a></td><td>AprioriAll 5 步、customer support、k-sequence 數目、transformation</td><td>B1 年年 20 分</td><td><span class="tag t-must">必考</span></td></tr>
+<tr><td><a href="P3-tree.html">P3 Tree</a></td><td>ID3 entropy／gain、missing value、overfitting、regression tree（SDR）</td><td>B2（2022、2024、2025）</td><td><span class="tag t-must">必考</span></td></tr>
+<tr><td><a href="P4-nb-knn-ens.html">P4 NB·kNN·Ensemble</a></td><td>Naive Bayes、kNN、measures、bagging／random forest、AdaBoost</td><td>B2（2023 NB、2025 kNN）、Section A</td><td><span class="tag t-likely">常考</span></td></tr>
+<tr><td><a href="P5-kmeans-hier.html">P5 k-means·Hier</a></td><td>Distance、Jaccard／SMC、k-means、single／complete link、dendrogram</td><td>B3（2025 k-means）、T5</td><td><span class="tag t-likely">常考</span></td></tr>
+<tr><td><a href="P6-dbscan.html">P6 DBSCAN</a></td><td>Core／border／noise、改 ε／MinPts、郁點、加點、k-distance</td><td>B3 年年</td><td><span class="tag t-must">必考</span></td></tr>
+<tr><td><a href="P7-preprocess.html">P7 Preprocess</a></td><td>Binning（equi-width／depth）、smoothing、normalization、missing value</td><td>B4(a) 年年</td><td><span class="tag t-must">必考</span></td></tr>
+<tr><td><a href="P8-dw.html">P8 DW</a></td><td>Star／snowflake schema、data cube、OLAP（roll-up、drill-down、slice、dice、pivot）</td><td>B4(b) 年年</td><td><span class="tag t-must">必考</span></td></tr></table></div>
+
+<h2 id="papers">四、歷年 Section B 對照</h2>
+<div class="tw"><table class="stack"><tr><th>年</th><th>B1／Q1</th><th>B2／Q2</th><th>B3／Q3–4</th><th>B4／Q5</th></tr>
+<tr><td>2025</td><td>Seq ARM：smart city 設施（a–g）</td><td>Regression tree split ＋ kNN k = 1</td><td>k-means（seeds 10、12）＋ DBSCAN 14 點</td><td>GPS binning ＋ min-max；taxi star schema ＋ OLAP</td></tr>
+<tr><td>2024</td><td>Seq ARM：旅客城市（a–e）</td><td>ID3 心臟病 3 類 ＋ missing</td><td>DBSCAN 12 點（a–f）</td><td>價錢 equi-width／depth；網購 star schema ＋ OLAP</td></tr>
+<tr><td>2023</td><td>Seq ARM：旅客 sequence（sub-sequences、interest）</td><td>Naive Bayes 社交網絡 ＋ missing</td><td>Dissimilarity matrix ＋ DBSCAN 設計</td><td>Missing 填 mean／mode、Age bin means；醫療 cube ＋ roll-up／drill-down</td></tr>
+<tr><td>2022</td><td>股價 ARM ＋ 投資者 seq ARM</td><td>ID3 股價 3 類 ＋ association-based classification</td><td>Q3 time series 前處理；Q4 DBSCAN 12 點</td><td>Q5 股票 cube ＋ data cleaning</td></tr></table></div>
+
+<h2 id="pred">五、預測（2026 Dec）</h2>
+<div class="tw"><table class="stack"><tr><th>位置</th><th>最可能</th><th>次可能</th><th>準備</th></tr>
+<tr><td>B1</td><td>Seq ARM 全套（largest itemset、longest sequence、frequent 2-seq、數 k-seq、transformation、support／confidence）</td><td>加 lift／interest（2023 有）</td><td>P2 drills ＋ P1 lift</td></tr>
+<tr><td>B2</td><td>ID3 root ＋ missing value；或者 regression tree ＋ kNN</td><td>Naive Bayes（2023 之後未再考）</td><td>P3 ＋ P4</td></tr>
+<tr><td>B3</td><td>DBSCAN（年年）＋ k-means 一步</td><td>Hierarchical single-link ＋ Jaccard（T5 未考過）</td><td>P6 ＋ P5</td></tr>
+<tr><td>B4</td><td>Binning ／ normalization ＋ star schema ＋ OLAP</td><td>Missing value 填補；snowflake</td><td>P7 ＋ P8</td></tr>
+<tr><td>Section A</td><td>Apriori principle、rule 數目、Seq subsequence 數、entropy、ensemble、k-means 弱點、DBSCAN 特性</td><td>Measures（recall、precision）、OLAP 名稱</td><td>各頁 T/F + MC</td></tr></table></div>
+
+<h2 id="mockA">六、Mock Section A（10 條 multi-select）</h2>
+<p>全部 multi-select，按期中計分法：揀啱 +1、揀錯 −1、每題最低 0。</p>
+<div class="mcq" data-set="M"><script type="application/json">[
+{"t":"A1 · ARM","s":"<p>{B, D, F} is a frequent 3-itemset. Which must be true?</p>","o":["{B, F} is frequent.","{B, D, F, G} is frequent.","conf(B ⇒ D, F) ≥ conf(B, D ⇒ F).","At most 6 candidate rules can be generated from {B, D, F}.","sup({D}) ≥ sup({B, D, F})."],"a":[0,3,4],"why":"Apriori principle；2³ − 2 = 6；subset 嘅 support 一定 ≥ superset。","ox":["Subset 一定 frequent。","Superset 唔知。","相反：LHS 大，sup(LHS) 細，conf 大 → conf(B,D ⇒ F) ≥ conf(B ⇒ D,F)。","正確。","正確（anti-monotone）。"],"kw":"anti-monotone support","trap":"C 方向調轉。","long":"P1 Drill D3。"},
+{"t":"A2 · Seq ARM","s":"<p>Customer sequence ⟨(a, b) (c) (a, d)⟩. Which are true?</p>","o":["The number of distinct 3-sequences is 3 × 1 × 3 = 9.","⟨(a) (a)⟩ is contained in it.","⟨(a, c)⟩ is contained in it.","Its sequence length is 3.","The largest itemset size it contributes is 2."],"a":[0,1,3,4],"why":"P2：Π(2^|t| − 1)；同一時間嘅 items 先可以放埋一個 element。","ox":["正確。","正確：第 1 同第 3 個 transaction。","a、c 唔喺同一個 transaction。","正確（3 個 transactions）。","正確（(a,b)、(a,d) 都係 2）。"],"kw":"element = same transaction","trap":"將唔同時間嘅 items 合做一個 element。","long":"P2 一分鐘重點。"},
+{"t":"A3 · Entropy","s":"<p>A node has 2 positive and 6 negative examples. Which are true?</p>","o":["I(2,6) = 0.811","I(2,6) &lt; I(4,4)","If a split makes both children pure, the gain equals 0.811","Gain can be negative","A pure node has entropy 1"],"a":[0,1,2],"why":"I(1/4,3/4) = 0.811；Gain = I − E ≥ 0。","ox":["−0.25 log₂0.25 − 0.75 log₂0.75 = 0.811。","I(4,4) = 1。","E = 0 → Gain = I。","Gain ≥ 0。","Pure = 0。"],"kw":"0 ≤ gain ≤ I","trap":"—","long":"P3 entropy 計法。"},
+{"t":"A4 · Naive Bayes","s":"<p>Which statements about naive Bayes are true?</p>","o":["It assumes attributes are conditionally independent given the class.","A missing attribute can be omitted from the product.","A zero conditional probability makes that class's score zero.","It is a lazy learner.","P(X) must be computed to classify X."],"a":[0,1,2],"why":"P4。","ox":["正確。","正確（2023 B2b）。","正確。","Eager。","比較時 P(X) 係常數。"],"kw":"argmax P(C)ΠP(xᵢ|C)","trap":"—","long":"—"},
+{"t":"A5 · Ensemble","s":"<p>Which are true?</p>","o":["Random forest trains trees on bootstrap samples and random feature subsets.","AdaBoost increases the weights of misclassified examples.","In AdaBoost, a classifier with smaller error gets a larger α.","Bagging requires classifiers to be trained sequentially.","An ensemble of independent classifiers each with error 0.6 improves accuracy by voting."],"a":[0,1,2],"why":"P4。","ox":["正確。","正確。","α = ½ ln((1−ε)/ε)。","Bagging 可並行；boosting 先係順序。","Error &gt; 0.5 投票更差。"],"kw":"bagging vs boosting","trap":"—","long":"—"},
+{"t":"A6 · Measures","s":"<p>TP = 30, FN = 10, FP = 20, TN = 140. Which are true?</p>","o":["Recall = 0.75","Precision = 0.6","Specificity = 0.875","Accuracy = 0.85","Error rate = 0.25"],"a":[0,1,2,3],"why":"30/40、30/50、140/160、170/200。","ox":["正確。","正確。","正確。","正確。","30/200 = 0.15。"],"kw":"denominators","trap":"Recall 同 precision 分母。","long":"—"},
+{"t":"A7 · k-means","s":"<p>Which are true about k-means?</p>","o":["Its result may depend on the initial centroids.","It can find non-convex clusters if k is large enough.","An outlier can pull a centroid far away.","Its time complexity is O(tkn).","It needs k to be specified in advance."],"a":[0,2,3,4],"why":"P5、Quiz 4。","ox":["正確。","Voronoi cells 仍然 convex。","正確。","正確。","正確。"],"kw":"local optimum, convex","trap":"—","long":"—"},
+{"t":"A8 · DBSCAN","s":"<p>Which are true about DBSCAN?</p>","o":["It can discover clusters of arbitrary shape.","The number of clusters must be given.","With a very large MinPts, all points can become noise.","A border point has fewer than MinPts points in its ε-neighbourhood but lies in a core point's neighbourhood.","Increasing ε (MinPts fixed) never increases the number of noise points."],"a":[0,2,3,4],"why":"P6、Quiz 4 Q3。","ox":["正確。","由 ε、MinPts 決定。","正確（0 clusters）。","正確。","ε 越大鄰居越多，core 只會多，noise 只會減或唔變。"],"kw":"density-reachable","trap":"E：cluster 數可以增減，但 noise 只會減。","long":"—"},
+{"t":"A9 · Preprocessing","s":"<p>Values 4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34 in 3 equi-depth bins. Which are true?</p>","o":["Bin 1 = {4, 8, 9, 15}","Smoothing by bin means gives 9 for every value in bin 1","Bin 2 smoothed by boundaries: 21, 21, 25, 25","Equi-width bins (width 10) put 4 values in [4, 14)","Min-max of 34 to [0, 1] is 1"],"a":[0,1,2,4],"why":"經典 L5 例子。","ox":["正確。","(4+8+9+15)/4 = 9。","21、21 近 21；24、25 近 25。","[4,14) 只有 4、8、9 三個。","正確。"],"kw":"equi-depth vs equi-width","trap":"D 數錯 bin。","long":"P7。"},
+{"t":"A10 · DW","s":"<p>Which are true?</p>","o":["Roll-up climbs up a concept hierarchy (e.g. city → region).","Slice selects one value of one dimension, giving a sub-cube.","A star schema normalizes dimension tables into sub-tables.","Measures such as dollars_sold are stored in the fact table.","Pivot rotates the axes of the view."],"a":[0,1,3,4],"why":"P8。","ox":["正確。","正確。","呢個係 snowflake。","正確。","正確。"],"kw":"star vs snowflake","trap":"C。","long":"—"}
+]</script></div>
+
+<h2 id="mockB">七、Mock Section B（4 × 20 分）</h2>
+<p>自己計完先撳「睇答案」。答案全部用 Python 核對。</p>
+
+<h3 id="mb1">B1 · Sequential ARM（20 分）</h3>
+<div class="tw"><table><tr><th>Member</th><th>Classes attended per week（時間順序）</th></tr>
+<tr><td>M01</td><td>(Yoga, Spin) → (Pilates) → (Yoga, Boxing)</td></tr>
+<tr><td>M02</td><td>(Spin) → (Yoga, Pilates, Boxing)</td></tr>
+<tr><td>M03</td><td>(Yoga) → (Spin, Boxing) → (Pilates)</td></tr>
+<tr><td>M04</td><td>(Pilates, Yoga)</td></tr>
+<tr><td>M05</td><td>(Spin, Yoga) → (Boxing)</td></tr></table></div>
+<p>(a) Largest itemset size 同 longest sequence length（min_sup &gt; 0%）。（4 分）<br>(b) min_sup = 40%：列晒多過 1 個 item 嘅 litemsets。（4 分）<br>(c) 列兩個 frequent 2-sequences。（4 分）<br>(d) M01 可以抽到幾多個 3-sequences？（4 分）<br>(e) 計 ⟨(Spin)⟩ ⇒ ⟨(Boxing)⟩ 嘅 support 同 confidence。（4 分）</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>(a) Largest itemset size = 3 (M02's second week: Yoga, Pilates, Boxing). Longest sequence length = 3 (M01 and M03 each have 3 transactions).<br>
+(b) min_sup 40% of 5 customers → at least 2 customers. Litemsets with more than one item: (Boxing, Yoga) — M01, M02; (Pilates, Yoga) — M02, M04; (Spin, Yoga) — M01, M05.<br>
+(c) e.g. ⟨(Spin) (Boxing)⟩ supported by M02, M03, M05 (60%); ⟨(Yoga) (Boxing)⟩ supported by M01, M03, M05 (60%). (Others: ⟨(Spin)(Pilates)⟩, ⟨(Yoga)(Pilates)⟩, ⟨(Spin)(Yoga)⟩, ⟨(Spin)(Boxing, Yoga)⟩, ⟨(Spin, Yoga)(Boxing)⟩.)<br>
+(d) M01 has 3 transactions of sizes 2, 1, 2, so a 3-sequence takes one non-empty subset from each: (2² − 1)(2¹ − 1)(2² − 1) = 3 × 1 × 3 = 9.<br>
+(e) Support = customers containing ⟨(Spin) (Boxing)⟩ / all customers = 3/5 = 60%. Confidence = sup(⟨(Spin)(Boxing)⟩)/sup(⟨(Spin)⟩) = 3/4 = 75% (Spin appears for M01, M02, M03, M05).</div></div></details>
+
+<h3 id="mb2">B2 · Classification（20 分）</h3>
+<div class="tw"><table><tr><th>#</th><th>Age</th><th>Member</th><th>Visits</th><th>Renew</th></tr>
+<tr><td>1</td><td>Young</td><td>Gold</td><td>High</td><td>Yes</td></tr><tr><td>2</td><td>Young</td><td>Basic</td><td>Low</td><td>No</td></tr>
+<tr><td>3</td><td>Middle</td><td>Gold</td><td>High</td><td>Yes</td></tr><tr><td>4</td><td>Senior</td><td>Basic</td><td>Low</td><td>No</td></tr>
+<tr><td>5</td><td>Senior</td><td>Gold</td><td>Low</td><td>Yes</td></tr><tr><td>6</td><td>Middle</td><td>Basic</td><td>High</td><td>Yes</td></tr>
+<tr><td>7</td><td>Young</td><td>Basic</td><td>High</td><td>No</td></tr><tr><td>8</td><td>Senior</td><td>Basic</td><td>Low</td><td>No</td></tr></table></div>
+<p>(a) 用 information gain 揀 root（I(1,4) = 0.722、I(1,2) = 0.918、I(1,3) = 0.811）。（8 分）<br>(b) 用 naive Bayes 分類 X = (Young, Gold, Low) 同 Y = (Middle, ---, Low)，唔准估 missing value。（8 分）<br>(c) 用 3-NN（Hamming distance）分類 X。（4 分）</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>(a) Renew: Yes 4, No 4 → I(4,4) = 1.<br>
+Age: Young (1 Yes, 2 No) 0.918; Middle (2, 0) 0; Senior (1, 2) 0.918 → E = 3/8·0.918 + 2/8·0 + 3/8·0.918 = 0.689, Gain = 0.311.<br>
+Member: Gold (3, 0) 0; Basic (1, 4) 0.722 → E = 5/8·0.722 = 0.451, Gain = 0.549.<br>
+Visits: High (3, 1) 0.811; Low (1, 3) 0.811 → E = 0.811, Gain = 0.189.<br>
+Member has the largest gain, so it is the root (Gold → all Yes; Basic needs further splitting).<br>
+(b) P(Yes) = P(No) = 4/8.<br>
+X: Yes = 1/2 × P(Young|Yes) 1/4 × P(Gold|Yes) 3/4 × P(Low|Yes) 1/4 = 3/128 ≈ 0.023; No = 1/2 × 2/4 × 0/4 × 3/4 = 0 → <b>Yes</b>.<br>
+Y (Member missing, omitted from the product): Yes = 1/2 × P(Middle|Yes) 2/4 × P(Low|Yes) 1/4 = 1/16 = 0.0625; No = 1/2 × 0/4 × 3/4 = 0 → <b>Yes</b>.<br>
+(c) Hamming distance d = (3 − matches)/3. Records 1 (Yes), 2 (No) and 5 (Yes) each differ from X in one attribute (d = 1/3); all others have d ≥ 2/3. The 3 nearest neighbours vote Yes, No, Yes → <b>Yes</b>.</div></div></details>
+
+<h3 id="mb3">B3 · Clustering（20 分）</h3>
+<p>11 點：1 (1,1)、2 (2,1)、3 (1,2)、4 (2,2)、5 (3,2)、6 (6,5)、7 (7,5)、8 (6,6)、9 (7,6)、10 (4,4)、11 (9,1)。</p>
+<p>(a) DBSCAN ε = 1.5、MinPts = 4（包括自己）：列 core、border、noise 同 clusters。（8 分）<br>(b) MinPts = 4 唔變，最細 ε 係幾多先冇 noise？（4 分）<br>(c) k-means k = 2，seeds ＝ point 1 同 9：做到收斂，講 point 11 對結果嘅影響。（8 分）</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>(a) ε-neighbourhood sizes (including the point itself): 1: 4, 2: 5, 3: 4, 4: 5, 5: 3, 6–9: 4 each, 10: 1, 11: 1. Core points (≥ 4): 1, 2, 3, 4, 6, 7, 8, 9. Border: 5 (only 3 points, but it is within 1.5 of core points 2 and 4). Noise: 10 and 11. Clusters: {1, 2, 3, 4, 5} and {6, 7, 8, 9}.<br>
+(b) Point 11's nearest point is 7 at √((9−7)² + (1−5)²) = √20 ≈ 4.472. With ε ≥ √20 (e.g. ε = 4.5), 11 lies in the neighbourhood of core point 7 and becomes a border (in fact core) point, and point 10 is also reached; then there is no noise (all points form one cluster). For any ε &lt; √20, point 11 has no other point within ε and stays noise.<br>
+(c) Seeds (1, 1) and (7, 6). Points 1–5 are closer to seed 1; 6–9 to seed 9; 10 (4, 4): d² = 18 vs 13 → seed 9; 11 (9, 1): d² = 64 vs 29 → seed 9. New centroids: (1.8, 1.6) for {1–5} and (6.5, 4.5) for {6–11}. Reassignment changes nothing, so k-means stops with {1, 2, 3, 4, 5} and {6, 7, 8, 9, 10, 11}. The outlier 11 is forced into a cluster and pulls its centroid from (6.5, 5.5) (the centre of 6–9) down to (6.5, 4.5); unlike DBSCAN, k-means cannot label outliers as noise.</div></div></details>
+
+<h3 id="mb4">B4 · Preprocessing ＋ Data warehouse（20 分）</h3>
+<p>12 個會員每月到訪次數（已排序）：2, 3, 7, 8, 10, 12, 15, 16, 20, 22, 25, 40。</p>
+<p>(a) Equi-depth 3 bins：smoothing by bin means 同 by bin boundaries。（4 分）<br>(b) Equi-width 3 bins 列每個 bin，評論。（3 分）<br>(c) 25 嘅 min-max（[0,1]）同 z-score（用 population SD）。（3 分）<br>(d) 健身連鎖店 data warehouse：設計 star schema（≥ 3 dimensions、≥ 2 measures），寫兩個 OLAP 操作例子。（10 分）</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>(a) Bins of 4: {2, 3, 7, 8}, {10, 12, 15, 16}, {20, 22, 25, 40}. By means: 5, 5, 5, 5 | 13.25 ×4 | 26.75 ×4. By boundaries: 2, 2, 8, 8 | 10, 10, 16, 16 | 20, 20, 20, 40.<br>
+(b) Width = (40 − 2)/3 = 12.67: [2, 14.67) = {2, 3, 7, 8, 10, 12}; [14.67, 27.33) = {15, 16, 20, 22, 25}; [27.33, 40] = {40}. The outlier 40 stretches the range, leaving one bin with a single value, so equi-width binning is skewed here; equi-depth is more balanced.<br>
+(c) Min-max: (25 − 2)/(40 − 2) = 0.605. Mean = 15, population SD = 10.247 → z = (25 − 15)/10.247 = 0.976.<br>
+(d) Fact table Visit_fact (member_key, branch_key, time_key, class_key; measures: visit_count, duration_minutes, fee_paid). Dimension tables: Member (member_key, name, age_group, gender, membership_type), Branch (branch_key, branch_name, district, region), Time (time_key, day, week, month, quarter, year), Class (class_key, class_name, category, instructor, level). Examples: roll-up on Branch from district to region to compare total visit_count by region; drill-down on Time from month to week to see weekly visits; slice Time = 2026 Q4; dice for region = Kowloon and class category = Yoga.</div></div></details>
+
+<h2 id="must">八、Cheat sheet 必抄（每頁精華）</h2>
+<div class="tw"><table class="stack"><tr><th>題目</th><th>公式／要點</th></tr>
+<tr><td>ARM</td><td>sup = P(X∪Z)；conf = sup(X∪Z)/sup(X)；lift = conf/P(Z)；k-itemset → 2^k − 2 rules；Apriori ≤ n + 1 scans</td></tr>
+<tr><td>Seq ARM</td><td>Support 按 customer 計；k-sequences = Π(2^|t| − 1)（揀 k 個 transactions）；5 步：sort → litemset → transform → sequence → maximal</td></tr>
+<tr><td>ID3</td><td>I = −Σ pᵢ log₂ pᵢ；E(A) = Σ (|Sᵥ|/|S|) I(Sᵥ)；Gain = I − E；max leaves = Π(值數)</td></tr>
+<tr><td>Regression tree</td><td>Leaf ＝ 平均；SD 除 n；SDR = S(T) − Σ (|Tᵥ|/|T|) S(Tᵥ)，揀最大</td></tr>
+<tr><td>NB</td><td>argmax P(C)Π P(xᵢ|C)；分母 ＝ class 數；missing → 略過</td></tr>
+<tr><td>kNN</td><td>Euclidean／Hamming (p − m)/p；normalize；寫 tie 規則</td></tr>
+<tr><td>Measures</td><td>Recall TP/(TP+FN)；Precision TP/(TP+FP)；Specificity TN/(TN+FP)</td></tr>
+<tr><td>AdaBoost</td><td>α = ½ ln((1−ε)/ε)；錯 × e^α、啱 × e^−α，再 normalize</td></tr>
+<tr><td>Distance</td><td>Minkowski q = 1, 2；SMC (b+c)/(a+b+c+d)；Jaccard (b+c)/(a+b+c)</td></tr>
+<tr><td>Hierarchical</td><td>Single = min；complete = max；average；切 dendrogram</td></tr>
+<tr><td>DBSCAN</td><td>Neighbourhood 包自己、≤ ε；core ≥ MinPts；border 喺 core 嘅 ε 內；其餘 noise</td></tr>
+<tr><td>Preprocess</td><td>Min-max (v − min)/(max − min)·(new range) + new_min；z = (v − μ)/σ；decimal scaling v/10^j</td></tr>
+<tr><td>DW</td><td>Star／snowflake／fact constellation；roll-up、drill-down、slice、dice、pivot；n-D cube 有 2ⁿ cuboids（冇 hierarchy 時）</td></tr></table></div>
+
+<h2 id="trap">九、常見錯誤</h2>
+<ol class="steps">
+<li>Confidence 分母用錯（要用 LHS support）；Seq ARM support 用 transaction 數而唔係 customer 數。</li>
+<li>Seq ARM：將唔同時間嘅 items 放入同一 element；忘記 k 大過 transaction 數時答 0。</li>
+<li>ID3：E(A) 唔加權；log 用錯底；打和唔寫 assumption。</li>
+<li>Regression tree 用 sample SD（n − 1）。</li>
+<li>NB 分母用總數；missing value 用 mode 填（題目話唔准估）。</li>
+<li>kNN 唔講 normalize、唔講 tie。</li>
+<li>Jaccard 分母加咗 d；single／complete link 撈亂。</li>
+<li>DBSCAN neighbourhood 唔包自己、用 &lt; ε 而唔係 ≤ ε；border 同 noise 分錯。</li>
+<li>Equi-width 寬度計錯（要用 (max − min)/k）；smoothing by boundaries 打和。</li>
+<li>Star schema measures 寫咗入 dimension table；roll-up／drill-down 方向調轉。</li></ol>
+<footer>DSAI4204 Data Mining &amp; Data Warehousing · Final 溫習包</footer></main><script>
+(function(){
+var PAGE=document.body.dataset.page;
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function tex(el){if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}
+document.querySelectorAll('h2[id]').forEach(function(h){
+  var key='done:'+PAGE+':'+h.id;var l=document.createElement('label');l.className='done';
+  var c=document.createElement('input');c.type='checkbox';c.checked=!!ld(key,false);
+  c.onchange=function(){sv(key,c.checked)};l.appendChild(c);l.appendChild(document.createTextNode('呢部分溫完'));
+  h.insertAdjacentElement('afterend',l);
+});
+// MCQ / T-F / multi-select.  q = {t,s,o,a (int or [ints]),why,ox[],kw,trap,long}
+var L='ABCDEFGH';
+function same(x,y){if(x.length!==y.length)return false;x=x.slice().sort();y=y.slice().sort();return x.every(function(v,i){return v===y[i]})}
+document.querySelectorAll('.mcq').forEach(function(box){
+  var id=box.dataset.set, data=JSON.parse(box.querySelector('script').textContent);
+  var key='mcq:'+PAGE+':'+id, st=ld(key,{});
+  var bar=document.createElement('div');bar.className='bar';
+  var sc=document.createElement('span');var rs=document.createElement('button');rs.textContent='重做呢套';
+  bar.appendChild(sc);bar.appendChild(rs);box.appendChild(bar);
+  function ok(q,ans){return Array.isArray(q.a)?same(q.a,ans||[]):ans===q.a}
+  function score(){var a=0,c=0;data.forEach(function(q,i){if(st[i]!==undefined){a++;if(ok(q,st[i]))c++}});
+    sc.textContent='答咗 '+a+'/'+data.length+' · 啱 '+c;sv(key,st);sv('mcqsum:'+PAGE+':'+id,{a:a,c:c,n:data.length})}
+  data.forEach(function(q,i){
+    var multi=Array.isArray(q.a), d=document.createElement('div');d.className='mq';
+    d.innerHTML='<div class="num">'+id+(i+1)+(q.t?' · '+q.t:'')+(multi?'<span class="multi">可以揀多過一個</span>':'')+'</div><div class="stem">'+q.s+'</div>';
+    var btns=[],pick=[];
+    q.o.forEach(function(o,j){var b=document.createElement('button');b.className='opt';
+      b.innerHTML='<span>'+L[j]+'</span><span>'+o+'</span>';
+      b.onclick=function(){if(multi){var k=pick.indexOf(j);if(k<0)pick.push(j);else pick.splice(k,1);b.classList.toggle('pick')}else{st[i]=j;show();score()}};
+      btns.push(b);d.appendChild(b)});
+    var sub=null;if(multi){sub=document.createElement('button');sub.className='submit';sub.textContent='提交答案';sub.onclick=function(){st[i]=pick.slice();show();score()};d.appendChild(sub)}
+    var ex=document.createElement('div');ex.className='exp';ex.hidden=true;d.appendChild(ex);
+    function show(){
+      if(st[i]===undefined){pick=[];btns.forEach(function(b){b.disabled=false;b.className='opt'});if(sub)sub.hidden=false;ex.hidden=true;return}
+      var ans=st[i], A=multi?q.a:[q.a], U=multi?ans:[ans];
+      btns.forEach(function(b,j){b.disabled=true;var inA=A.indexOf(j)>=0,inU=U.indexOf(j)>=0;
+        b.className='opt'+(inA&&inU?' right':(inU?' wrong':(inA?(multi?' miss':' right'):'')))});
+      if(sub)sub.hidden=true;
+      var good=ok(q,ans), lab=A.map(function(x){return L[x]}).join(', ');
+      var h=good?'<span class="v" style="color:var(--ok)">答啱！</span>':'<span class="v" style="color:var(--bad)">答錯。</span>';
+      if(multi){var p=0;U.forEach(function(x){p+=A.indexOf(x)>=0?1:-1});h+=' <span style="color:var(--mut)">（期中計分法：'+Math.max(0,p)+' / '+A.length+'）</span>'}
+      h+='<span class="h">答案：'+lab+'</span>'+(q.why||'');
+      if(q.ox){h+='<span class="h">逐個選項</span><ul>'+q.ox.map(function(x,j){return '<li><b>'+L[j]+' '+(A.indexOf(j)>=0?'✓':'✗')+'</b> '+x+'</li>'}).join('')+'</ul>'}
+      if(q.kw)h+='<span class="h">關鍵詞</span>'+q.kw;
+      if(q.trap)h+='<span class="h">易錯</span>'+q.trap;
+      if(q.long)h+='<span class="h">變長題點答</span>'+q.long;
+      ex.innerHTML=h;ex.hidden=false;tex(ex)}
+    d._show=show;show();box.appendChild(d);
+  });
+  rs.onclick=function(){st={};box.querySelectorAll('.mq').forEach(function(d){d._show()});score()};
+  score();
+});
+// fill-in blanks
+function norm(s){return s.replace(/[“”"]/g,"'").replace(/[‘’]/g,"'").replace(/[⟨〈]/g,'<').replace(/[⟩〉]/g,'>').replace(/\s+/g,'').toLowerCase()}
+document.querySelectorAll('input.blank').forEach(function(inp){var alts=inp.dataset.ans.split('§');var w=Math.max.apply(null,alts.map(function(a){return a.length}));inp.style.width=Math.min(Math.max(w,3)+2,30)+'ch';inp.setAttribute('autocomplete','off');inp.setAttribute('spellcheck','false');inp.addEventListener('input',function(){inp.classList.remove('ok','bad','shown')})});
+document.querySelectorAll('.fill').forEach(function(box){var inputs=box.querySelectorAll('input.blank');var msg=box.querySelector('.fillmsg');
+ box.querySelector('[data-check]').addEventListener('click',function(){var r=0;inputs.forEach(function(inp){var v=norm(inp.value);var ok=inp.dataset.ans.split('§').some(function(a){return norm(a)===v});inp.classList.remove('ok','bad','shown');inp.classList.add(ok?'ok':'bad');if(ok)r++});msg.textContent='答啱 '+r+' / '+inputs.length+(r===inputs.length?'，全對！':'：紅色格再諗下，或者撳「顯示答案」。')});
+ box.querySelector('[data-show]').addEventListener('click',function(){inputs.forEach(function(inp){inp.value=inp.dataset.ans.split('§')[0];inp.classList.remove('ok','bad');inp.classList.add('shown')});msg.textContent='已填入答案（虛線格）。'});
+ box.querySelector('[data-clear]').addEventListener('click',function(){inputs.forEach(function(inp){inp.value='';inp.classList.remove('ok','bad','shown')});msg.textContent=''})});
+// stacked tables on phones: label cells with their column header
+document.querySelectorAll('table.stack').forEach(function(t){var hs=[].map.call(t.querySelectorAll('tr:first-child th'),function(h){return h.textContent});
+ t.querySelectorAll('tr').forEach(function(r,i){if(i===0)return;[].forEach.call(r.children,function(c,j){if(hs[j])c.setAttribute('data-label',hs[j])})})});
+// screenshot lightbox
+var lb=document.createElement('div');lb.id='lb';lb.innerHTML='<span class="x">✕ 撳任何位置關閉</span><img alt="">';document.body.appendChild(lb);
+lb.onclick=function(){lb.classList.remove('on')};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on')});
+document.querySelectorAll('details.shot img').forEach(function(im){im.addEventListener('click',function(){lb.querySelector('img').src=im.src;lb.querySelector('img').alt=im.alt;lb.classList.add('on')})});
+// progress panel (index)
+var pp=document.getElementById('progress');
+if(pp){var pages=JSON.parse(pp.dataset.pages);var html='';
+  pages.forEach(function(p){var n=0,m=0,a=0,c=0;
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+      if(k.indexOf('done:'+p[0]+':')===0&&ld(k,false))n++;
+      if(k.indexOf('mcqsum:'+p[0]+':')===0){var s=ld(k,{});a+=s.a||0;c+=s.c||0;m+=s.n||0}}
+    html+='<div class="row"><a href="'+p[0]+'">'+p[1]+'</a><span>'+(m||n?'溫完 '+n+' 部分 · MC '+a+'/'+m+'（啱 '+c+'）':'未開始')+'</span></div>'});
+  pp.innerHTML=html}
+})();
+</script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script></body></html>

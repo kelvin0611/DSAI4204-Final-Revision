@@ -1,0 +1,144 @@
+L2|2|ARM Part I 大綱
+Non-sequential ARM：problem、concept、measures。
+Apriori algorithm、comments on Apriori、criticism to support and confidence。
+L2|3|What is ARM?
+喺 transaction／relational databases 搵 frequent patterns、associations、correlations。
+Rule form：Body ⇒ Head [support, confidence]，例如 buys(x, "diapers") ⇒ buys(x, "beers") [0.5%, 60%]。
+右下 transaction database：100–600 號交易買咗乜。
+L2|4|Frequent Pattern Analysis
+Frequent pattern：經常出現嘅 items、subsequences、substructures。
+動機：啤酒同尿片？買完 PC 再買乜？DNA 對新藥嘅反應？
+應用：basket analysis、cross-marketing、catalog design、web log、DNA。
+L2|5|Why is Frequent Pattern important?
+揭示 data 嘅內在性質。
+係 association、sequential patterns、associative classification、clustering、iceberg cube 等任務嘅基礎。
+L2|6|Basic Concept of ARM
+Input：transactions，每筆係一個 items list。
+搵晒所有 rules：例如 98% 買輪胎同汽車配件嘅人都做 automotive services。
+Wildcard：* ⇒ Maintenance Agreement、Home Electronics ⇒ *。
+L2|7|Support and Confidence（Venn 圖）
+Support s：transaction 同時有 X 同 Z 嘅概率；confidence c：有 X 嘅 transaction 都有 Z 嘅條件概率。
+例（min 50%、50%）：A ⇒ C (50%, 66.6%)、C ⇒ A (50%, 100%)。
+L2|8|Support and Confidence（cont.）
+Supp = P(X &amp; Z)：statistical significance。
+Conf = P(Z | X)：rule's strength，衡量 X 同 Z 嘅關聯度。
+L2|9|Variants of ARM
+Boolean vs quantitative；single vs multi-dimensional；single vs multi-level。
+Extensions：correlation、inter-transaction、sequential、constraints（例如 sum &lt; 100 ⇒ sum &gt; 1000）。
+L2|11|Mining Association Rules：例子
+4 筆 transactions，min_sup 50%、min_conf 50%；frequent：{A} 75%、{B}、{C}、{A,C} 50%。
+A ⇒ C：support 50%、confidence = 50%/75% = 66.6%。
+Apriori principle：任何 frequent itemset 嘅 subset 一定 frequent。
+L2|12|A Key Step：Mining Frequent Itemsets
+兩步：(1) frequent itemset mining (2) rule generation。
+用 Apriori principle：{A, B} frequent → {A}、{B} 都 frequent；由 1 到 k 逐層搵。
+L2|13|The Apriori Algorithm（pseudo-code）
+C_k ＝ candidate k-itemsets、L_k ＝ frequent k-itemsets。
+Loop：由 L_k 生 C_{k+1} → 每筆 transaction 數 → 留低夠 min_support 嘅。
+兩步：join（L_{k−1} 自己 join）同 prune（有唔 frequent 嘅 (k−1)-subset 就刪）。
+L2|14|The Apriori Algorithm — An Example
+D = {134, 235, 1235, 25}，min_sup count 2；{4} sup 1 被剔。
+C₂ 6 對 → {1 2}、{1 5} 剔 → L₂ 4 對。
+C₃ = {2 3 5} → L₃ = {2 3 5}，sup 2。
+L2|15|How to Generate Candidates?
+L_{k−1} items 要排序（例如 {B D A E} → {A B D E}）。
+Self-join：p、q 頭 k − 2 個 items 一樣，且 p 最後一個 &lt; q 最後一個。
+Prune：c 嘅任何 (k−1)-subset 唔喺 L_{k−1} 就刪。
+L2|16|Example of Generating Candidates
+L₃ = {abc, abd, acd, ace, bcd}。
+Join：abcd（abc＋abd）、acde（acd＋ace）。
+Prune：ade 唔喺 L₃ → 刪 acde → C₄ = {abcd}。
+L2|17|Rule Generation
+Support 用嚟搵 frequent itemsets；confidence 用嚟篩 rules。
+每個 frequent L、每個非空 subset s：rule s ⇒ (L − s)。
+conf = support(L)/support(s) ≥ min_conf → strong rule。
+L2|18|Rule Generation（例子）
+L₃ = {2,3,5} 有 6 個非空真子集 → 6 條 candidate rules。
+{2} ⇒ {3,5}、{3} ⇒ {2,5}、{5} ⇒ {2,3}、{2,3} ⇒ {5}、{2,5} ⇒ {3}、{3,5} ⇒ {2}；夠 min_conf 先 output。
+L2|19|Rules 以 table 形式表示
+每行：Body ⇒ Head，加 Supp (%) 同 Conf (%)。
+例如 cost(x) = 0–1000 ⇒ revenue(x) = 0–500，support 28.45%、confidence 40.4%。
+L2|20|Plane graph 視覺化
+X 軸 LHS、Y 軸 RHS；柱高 ＝ support、顏色 ＝ confidence。
+方便一眼睇晒大量 rules。
+L2|22|Is Apriori Fast Enough?
+Core：用 (k−1)-itemsets 生 candidates，再 scan database 數。
+Bottleneck：candidate 太多（10⁴ 個 1-itemsets → 10⁷ 個 2-itemset candidates；size 100 → 2¹⁰⁰）。
+最長 pattern 長度 n → 要 n + 1 次 scan。
+L2|23|Methods to Improve Apriori
+Hash-based counting、transaction reduction（冇 frequent k-itemset 嘅 transaction 之後唔使再睇）。
+Partitioning（frequent 一定喺某個 partition frequent）、sampling、dynamic itemset counting。
+L2|25|Interestingness Measurements
+Objective：support、confidence。
+Subjective：unexpected（出人意表）、actionable（用得著）。
+L2|26|Criticism：籃球同粟米片
+5000 學生：3000 打籃球、3750 食粟米片、2000 兩樣都有。
+籃球 ⇒ 粟米片 [40%, 66.7%] 誤導：全體 75% 食粟米片。
+籃球 ⇒ 唔食粟米片 [20%, 33.3%] 反而更準確。
+L2|27|Criticism（cont.）：X、Y、Z
+X、Y 正相關；X、Z 負相關。
+但 X ⇒ Z 嘅 support（37.5%）同 confidence（75%）都高過 X ⇒ Y（25%、50%）。
+L2|28|Interest（lift）
+Interest = P(A ∧ B)/(P(A)P(B))：&gt; 1 正相關、&lt; 1 負相關、= 1 獨立。
+Correlation ≠ association；即 rule A ⇒ B 嘅 lift ratio。
+表：X,Y lift 2；X,Z 0.9；Y,Z 0.57。
+L2b|1|Second Thought：問卷 database
+5000 位 PolyU 學生：3000 打籃球、3750 食粟米片、2000 兩樣都有。
+R1：籃球 ⇒ 食粟米片 [40%, 66.7%]；R2：籃球 ⇒ 唔食粟米片 [20%, 33.3%]。
+L2b|2|派傳單：揀邊 3000 個 CityU 學生
+Solution 0：隨機 → 75% → 2250 個回覆。
+Solution 1（信 R1）：寄打籃球嘅 3000 個 → 66.7% → 2000。
+Solution 2（信 R2）：先寄 2000 個唔打籃球（1750）＋ 1000 個打籃球（667）→ 2417，最好。
+PP22|2|2022 Q1(a)：股價 ARM
+Table I：001 號股 14–25 Mar 嘅 Up／Down／Level；Table II：2TDB、1TDB、TD、NTD。
+(i) min_sup 25%、min_conf 50%，搵晒 * ⇒ NTD 嘅 strong rules（8 分）。
+(ii) min_sup 極細時最大 itemset；(iii) Apriori 最多 scan 次數（各 2 分）。
+MX|2|期中 A1–A3（官方答案）
+A1（C、E）：frequent itemset 嘅 subsets 一定 frequent。
+A2（B、D）：5-itemset 有 30 條 candidate rules；strong 幾多要知 subsets support；2-item LHS 有 10 條。
+A3 係 sequential（見 P2）。
+MX|3|期中 A4（官方答案）
+答 A、C：join 要頭 k − 1 個 items 一樣；join 出嚟可能被 prune。
+B 錯（係唔喺 L_k 先刪）；D 錯（prune 唔係 heuristic）；E 錯（唔係任意兩個都 join）。
+MX|4|期中 B1(a)：零食 survey
+兩組各 5000（打／唔打機），each 有 social media、chips 數。
+畫兩個 contingency tables；4 個 itemsets support 都 ≥ 17%。
+VG,SM ⇒ Chips 2000/3000 ✗；其餘三條 ≥ 75% ✓。
+MX|5|期中 B1(b)：lift
+P(Chips) = 0.775；lift = conf/0.775。
+^VG,SM：0.968（負）；VG,^SM 同 ^VG,^SM：1.129（正）。
+下半 B2 係 sequential（P2）。
+T1A|1|T1 Q1：Apriori ＋ metarule
+4 筆 transactions，min_sup 60%（≥ 3）、min_conf 80%。
+L₂ = AB、AD、BD；L₃ = ABD（3）。
+Rules：A,B ⇒ D 3/4（唔夠）、A,D ⇒ B 3/3、B,D ⇒ A 3/3。
+T1A|2|T1 Q2：Courier data 題目
+25 筆：Origin、Destination、Type、Weight。
+(a) min_sup 25%、min_conf 50% 搵 rules；(b) lift ≥ 1.75 嘅先算 interesting。
+T1A|3|T1 Q2 答案：frequent itemsets
+min_sup 25% → ≥ 7 筆；黑字 frequent、紅字唔夠。
+Frequent 3-itemsets：{OKLN, DKLN, Li} 8、{DKLN, L, Li} 8。
+下表列兩個 3-itemsets 嘅 12 條 rules 同 confidence（紅字 &lt; 50%）。
+T1A|4|T1 Q2 答案：lift
+Interest(A ⇒ B) = conf(A ⇒ B) × 1/P(B)。
+每條 rule 計 (conf)/(P(RHS))；≥ 1.75 先 interesting（例如 OKLN, Li ⇒ DKLN = (8/9)/(11/25) = 2.02）。
+T1A|5|T1 Q3：Web page keywords
+min_sup 60%（≥ 3 頁）、min_conf 80%；frequent 3-itemsets：Popstar-Actor-Movie 3、Popstar-Movie-Music 4。
+(b) 理論 4 次 scan（n + 1），實際 3 次（C₄ 空）。
+(c) 除咗 Popstar, Movie ⇒ Actor（3/5）其他都 strong。
+T1A|6|T1 Q3(d)：NOT contains
+將冇出現嘅 keyword 都寫成 ^keyword item。
+Relational form → transactional form，再照 Apriori mine。
+Q0|1|Mock Quiz 0（官方答案）
+Q1 All of the above：frequent 4-itemset 有 C₁⁴ + … + C₄⁴ = 15 個 frequent subsets。
+Q2 C：{K C} 唔 frequent → {B F K C} 唔會生成。
+Q3 Unknown：strong rules 數要知 confidence。
+Q1|1|Quiz 1 Q1
+要生成 {A, B, C}：L₂ 要有 {A,B}、{B,C}、{A,C} 三個 → 答 C。
+A 可以 join 出 {A,B,C} 但會因 {B,C} 唔 frequent 被 prune；88% 同學答啱。
+Q1|2|Quiz 1 Q2
+答 B：prune 檢查 candidate 所有 subsets 是否 frequent，唔係就唔數。
+好處：避免無謂 scan 同 counting。
+Q1|3|Quiz 1 Q3
+Contingency：X∧Y 400、X∧^Y 200、^X∧Y 300、^X∧^Y 100。
+Support = 0.4 ✓；confidence = 400/600（唔係 0.57）；lift = 0.667/0.7 ≈ 0.95 &lt; 1 → 答 A。

@@ -1,0 +1,154 @@
+L4b|3|Bayesian Classification: Why?
+Probabilistic learning：直接計每個 hypothesis 嘅概率。
+Incremental：每個新 training example 都可以更新概率，prior knowledge 可以同 data 結合。
+Probabilistic prediction ＋ standard：可以做其他方法嘅比較基準。
+L4b|4|Bayesian Theorem
+Posterior P(h|D) = P(D|h)P(h)/P(D)（prior × likelihood ÷ evidence）。
+MAP hypothesis：揀令 P(D|h)P(h) 最大嘅 h（P(D) 係常數）。
+困難：要好多概率、計算量大 → 下一步簡化做 naive。
+L4b|5|Bayesian classification
+P(C|X)：sample X = &lt;x₁…x_k&gt; 屬於 class C 嘅概率。
+例：P(buys_computer = yes | age ≤ 30, income = high …)。
+做法：將 X 分去 P(C|X) 最大嘅 class。
+L4b|6|Estimating a-posteriori probabilities
+P(C|X) = P(X|C)P(C)/P(X)，P(X) 對所有 class 一樣。
+所以只要揀 P(X|C)P(C) 最大；P(C) ＝ class 嘅 relative frequency。
+問題：X 係多維，直接估 P(X|C) 唔可行 → 要 naive 假設。
+L4b|7|Naïve Bayes Classifier
+假設 attributes 喺 class 之下 conditionally independent。
+P(C_j|X) ∝ P(C_j) Π P(x_i|C_j)。
+大大減少計算：只要數 class distribution。
+L4b|8|Naïve Bayesian Classification
+P(x₁…x_k|C) = P(x₁|C)·…·P(x_k|C)。
+Categorical：P(x_i|C) ＝ class C 入面有 x_i 嘅比例。
+Continuous：用 Gaussian density 估；兩種都容易計。
+L4b|9|Play-tennis：estimating P(x_i|C)
+左邊 14 日 data（9 p、5 n）；P(p) = 9/14、P(n) = 5/14。
+右邊每格例如 P(sunny|p) = 2/9、P(sunny|n) = 3/5：分母係 class 數目。
+P(overcast|n) = 0 → 有 overcast 嘅 X 一定唔會分做 n。
+L4b|10|Play-tennis：Classifying X
+X = &lt;rain, hot, high, false&gt;。
+P(X|p)P(p) = 3/9·2/9·3/9·6/9·9/14 = 0.010582。
+P(X|n)P(n) = 2/5·2/5·4/5·2/5·5/14 = 0.018286 → 分做 n（don't play）。
+L4b|11|Association-Based Classification
+CBA（Liu et al. '98）：mine 高 support、高 confidence 嘅「cond_set ⇒ class」rules。
+ARCS：quantitative ARM ＋ rule clustering，比 C4.5 scalable。
+CAEP：emerging patterns（support 由一類到另一類大增）。
+L4b|12|Eager learning vs lazy learning
+Decision tree ＝ eager：預先建好 hypothesis，有成個 target function 描述。
+Lazy learning 較「relaxed」，代表係 instance-based models（kNN）。
+L4b|13|Instance-Based Classifiers
+存住 training records，用嚟預測 unseen case 嘅 class。
+搵最似嘅 records，majority vote：2 票 B、1 票 C → B。
+L4b|14|k-Nearest Neighbor（BigTip 例子）
+Similarity ＝ match 嘅 attribute 數；k = 2。
+(x, great, no, no, normal, no)：ID 2（4 match）yes、ID 1（3 match）yes → Yes。
+(y, mediocre, yes, no, normal, no)：ID 3 no、ID 1 yes → 打和「Yes/No?!」。
+L4b|15|Neural Networks：優缺點
+優點：準確度高、對錯誤 robust、output 可以係 discrete／連續／vector、evaluate 快。
+缺點：training 慢、weights 難解釋、難加 domain knowledge。
+L4b|16|Neural Networks：shallow vs deep
+Shallow：perceptron、MLP、SVM。
+Deep：CNN、RNN（LSTM）、GNN、Transformer。
+L4b|18|Measuring Error
+Confusion matrix：TP、FN（真 yes）；FP、TN（真 no）。
+Error rate = (FN + FP)/N；recall = TP/(TP + FN)；precision = TP/(TP + FP)。
+Specificity = TN/(TN + FP)；false alarm = 1 − specificity。
+L4b|19|Estimating Error Rates：hold-out、cross-validation
+Training-and-testing：例如 2/3 train、1/3 test，適合大 data。
+k-fold cross-validation：分 k 份，k − 1 份 train、1 份 test，輪流做；適合中等 data。
+L4b|20|k-fold 同 leave-one-out 圖
+上圖：3-fold，每行灰色嗰份做 test。
+Leave-one-out ＝ n-fold：每次只留 1 筆（灰圈）做 test。
+L4b|22|Collective wisdom：天氣預報例子
+5 個 classifier 各自有錯（紅 X）。
+逐日 majority vote（Combine）全部啱 → 合埋表現更好。
+L4b|23|Collective Wisdom：General Idea
+由 training data S 整多個 data sets S₁…Sₙ。
+每個訓練一個 classifier C₁…Cₙ，合成 H：classification 用 majority、regression 用平均。
+L4b|24|Why does it work?
+25 個 base classifiers，每個 ε = 0.35，假設互相獨立。
+Ensemble 錯 ＝ 至少 13 個同時錯：Σ C(25,i) ε^i (1 − ε)^(25−i) = 0.06。
+關鍵係 independence。
+L4b|25|Building Ensemble Classifiers
+Basic idea：整唔同嘅「experts」投票。
+好處：提升 performance、易實作、唔使太多 tuning；壞處：black box、唔 compact。
+兩大方法：bagging（bootstrap aggregating）同 boosting。
+L4b|26|Random Forest：動機
+單棵 decision tree 表現一般，但好快。
+學多棵樹，但要確保佢哋唔會全部學到一樣嘢。
+L4b|27|What is a Random Forest?
+定義：一組 tree classifiers {h(x, Θ_k)}，Θ_k i.i.d. random vectors，每棵投一票。
+Basic bagging：抽 random subsets of data points 整 N 個小 data sets。
+Feature bagging：每棵樹只用 random subset of features。
+L4b|28|Basic bagging at training time
+Training set 抽 N 個 subsets（with replacement）。
+每個 subset 用 DT learning algorithm 訓練一棵樹，各自有唔同 decision boundary。
+L4b|29|Basic bagging at inference time
+Test sample 交俾每棵樹預測。
+Voting：3 棵話 apple、1 棵話 orange → apple，75% confidence。
+L4b|30|Feature bagging at training time
+4-D data（Mass、Color、Texture、pH）。
+每棵樹只睇其中兩個 features（例如 color–mass、texture–pH）。
+L4b|31|Feature bagging at inference time
+3 棵樹各用自己嘅 features 預測：2 apple、1 orange。
+投票 → apple，66% confidence。
+L4b|32|Random Forests 流程圖
+Step 1：randomize 產生 random vectors（key step）。
+Step 2：用每個 random vector 建一棵 decision tree。
+Step 3：合併所有樹（T*）。
+L4b|34|Boosting：Adaboost 步驟
+1 用 training data 訓練 weak model；2 計每個 example 嘅 error。
+3 錯嘅 examples 加重 importance；4 用加權 data 再訓練；5 返去 step 2。
+L4b|35|Boosting (AdaBoost) 示意
+h(x) = a₁h₁(x) + … + aₙhₙ(x)：a ＝ 每個 model 嘅權重。
+u ＝ 每個 data point 嘅 weight，每輪更新；validation performance 停滯就停。
+L4b|36|AdaBoost Algorithm
+初始 D₁(n) = 1/N；每輪用加權 data 學 h_t，計 weighted error ε_t。
+α_t = ½ log((1 − ε_t)/ε_t)：ε 越細 α 越大。
+分啱 × exp(−α_t)、分錯 × exp(α_t)，normalize；最終 H(x) = sign(Σ α_t h_t(x))。
+L4b|37|AdaBoost：An Example
+10 個 training examples（+ 同 −），初始 weight 各 1/10。
+Weak classifier ＝ axis-parallel linear classifier（一條直線）。
+L4b|38|After Round 1
+h₁ 係一條直線，圈住嘅 3 個 + 分錯：ε₁ = 0.3、α₁ = 0.42。
+D₂：分錯嘅點變大（加重），分啱嘅變細。
+L4b|39|After Round 2
+h₂：ε₂ = 0.21、α₂ = 0.65。
+分錯嘅 3 個 − 加重（D₃ 入面變大）。
+L4b|40|After Round 3
+h₃（橫線）：ε₃ = 0.14、α₃ = 0.92。
+停喺 round 3：ensemble ＝ h₁、h₂、h₃。
+L4b|41|Finally, we have
+H_final = sign(0.42 h₁ + 0.65 h₂ + 0.92 h₃)。
+三個 weak linear classifiers 合成一個 strong nonlinear classifier。
+L4b|42|XGBoost
+Gradient boosting 嘅升級版，Kaggle 常勝。
+預設用 CPU parallel processing；主要賣點：runtime 低、performance 高。
+PP23|3|2023 B2 (a)：社交網絡 Naive Bayes
+Fig. 1 只係背景；Table I 已經寫好 A1、A2（Many／Few）、A3（High／Low）同 class。
+6 筆全部用嚟 train；要填晒 prior 同 18 個 conditional P。
+分類 B、C，問有冇分啱（12 分）。
+PP23|4|2023 B2 (b)：Missing value
+G（Many, Few, ---）、H（---, Many, High）。
+WITHOUT guessing → 唔可以填 mode，只可以略過 missing attribute（8 分）。
+PP25|3|2025 B2：樓價（(e) kNN）
+8 間屋：Size、Bedrooms → Price；(a)–(d) 係 regression tree（P3）。
+(e) 用 kNN k = 1 預測 Size 2099、2101（3 bedrooms），要寫 assumption。
+T4A|1|T4 Q1 題目：Courier type
+25 筆：Origin、Destination、Weight → Type（Parcel／Letter）。
+頭 20 筆 train、後 5 筆 test，用 naive Bayes 計 test accuracy。
+T4A|2|T4 Q1 答案：概率表同 training 預測
+P(Parcel) = P(Letter) = 10/20；P(NT|Parcel) = 0、P(Heavy|Letter) = 0。
+例 parcel 1：Parcel 0.075 vs Letter 0.06 → Parcel ✓。
+5、7、10、13、14 分錯。
+T4A|3|T4 Q1 答案：accuracy
+Training accuracy = 15/20 = 75%。
+Test（21–25）全部啱：5/5 = 100%。
+T4A|4|T4 Q2：3-NN 題目同 distance
+同一份 data 用 3-NN，同 decision tree 比較 accuracy。
+Hamming distance d(i, j) = (p − m)/p（m ＝ match 數、p ＝ attribute 數）。
+Tie 點處理由你定：random 揀 3 個，或者包晒打和嘅鄰居。
+T4A|5|T4 Q2：Excel 距離表
+黃色格係每筆對 training 1–20 嘅距離（0、0.33、0.67、1）。
+只同 training data 計距離；最底一行係 3-NN 預測同啱唔啱。

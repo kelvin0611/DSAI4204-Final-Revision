@@ -1,0 +1,277 @@
+DW1|3|Data, Data everywhere, yet …
+搵唔到 data（散落網絡、好多版本）；攞唔到（要專家）。
+睇唔明（冇 documentation）；用唔到（結果出人意表、要轉格式）。
+即係 DW 要解決嘅問題。
+DW1|4|What do decision makers typically look for?
+DoorDash 同 Deliveroo 最多人叫嘅食物排名圖。
+決策者想要嘅係呢類 summarized、跨時間比較嘅資訊（例如 2013 vs 2023）。
+DW1|5|Why Data Warehousing?
+決策者嘅問題：邊啲客 margin 最高？最有效分銷渠道？邊個推廣影響收入最大？
+邊啲客最可能流失？新產品對收入同 margin 有咩影響？
+DW1|6|Why Do We Need Data Warehouses?
+Consolidation of information resources；improved query performance。
+將 research／decision support 同 operational systems 分開。
+係 data mining、visualization、advanced reporting 同 OLAP tools 嘅基礎。
+DW1|7|Root of the Problem: Heterogeneous Information Sources
+Personal DBs、scientific DBs、digital libraries、WWW……
+Different interfaces、different data representations、duplicate and inconsistent information。
+DW1|8|Additional Problem: Data Management in Large Enterprises
+Vertical fragmentation（vertical stove pipes）：sales、finance、manufacturing 各自一套系統。
+係 application（user）-driven development 嘅結果，系統之間難共享。
+DW1|9|What is a Data Warehouse?
+同 operational DB 分開維護嘅 decision support database；提供 consolidated、historical data。
+Inmon 定義：subject-oriented、integrated、time-variant、nonvolatile collection of data in support of management's decision-making。
+Data warehousing ＝ 建同用 DW 嘅過程。
+DW1|10|What is a Data Warehouse?（cont.）
+DW 係 environment／platform，唔係單一產品：多種技術、流程、架構嘅 ecosystem。
+Data 散落唔同 DB，要 DW 先有完整資訊；目標係整合 operational DBs 作策略性使用。
+DW1|11|What is a Data Warehouse Used for?（1）
+中央「store」：entities、concepts、metadata、historical information。
+用嚟做 validation、complex mining、analysis、prediction；亦係 data governance 嘅基礎。
+DW1|12|What is a Data Warehouse Used for?（2）
+Knowledge discovery：consolidated reports、relationships、data mining（銀行信貸風險、保險欺詐）。
+OLAP vs OLTP：OLTP 處理日常運作，各系統獨立設計，難共享資訊。
+DW1|13|Data Warehouse Usage Examples
+Investment／insurance：分析客戶同市場趨勢。
+Retail：追蹤貨品、定價政策、購買趨勢；healthcare：治療報告、同保險公司分享。
+Airline：crew assignment、route profitability、frequent flyer promotions。
+DW1|14|Data Warehouse Use Cases（圖）
+12 個 use cases：regulatory compliance、supply chain、predictive analytics、marketing、banking、healthcare、e-commerce、HR、manufacturing、education 等。
+唔使背，知道 DW 幾乎每個行業都用得就夠（短答可以舉一兩個例）。
+DW1|15|Subject-Oriented
+圍繞主題組織：customer、product、sales。
+專注決策者嘅 modeling 同 analysis，唔係日常交易處理。
+排除對決策冇用嘅 data，提供簡潔視圖。
+DW1|16|Integrated
+由多個 heterogeneous sources 建成：relational DBs、flat files、online transaction records。
+用 data cleaning 同 integration：統一 naming、encoding、attribute measures（例如酒店價錢：貨幣、稅、早餐）。
+Data 入 DW 時會轉換。
+DW1|17|Integrated（cont.）圖
+Operational environment：savings、current accounts、personal loans 各有自己 application 同 DB。
+Decision support environment：DW 以 subject = customer 整合，冇 application flavor。
+DW1|18|Time Variant
+DW 時間跨度遠長過 operational systems（過去 5–10 年 vs 現值）。
+DW 每個 key structure 都有時間元素（明示或隱含）；operational key 未必有。
+DW1|19|Nonvolatile
+物理上分開儲存，由 operational 環境轉換而來。
+DW 唔會有 operational update；唔需要 transaction processing、recovery、concurrency control。
+只需要兩種操作：initial loading of data 同 access of data。
+DW1|20|History of Data Warehouse
+1960s PCs／spreadsheets → relational DBs → company DWs → Inmon "Building the DW"（1992）。
+1990s data revolution、DW conferences、vendor frameworks → information-based management。
+DW1|21|Data Warehouse vs. Operational DBMS
+OLTP：傳統 relational DBMS 嘅主要工作（購買、存貨、銀行、payroll 等日常運作）。
+OLAP：DW 嘅主要工作（分析同決策）。
+分別：customer vs market；current detailed vs historical consolidated；ER vs star；update vs read-only complex queries。
+DW1|22|OLTP vs. OLAP（表）
+Users：clerk vs knowledge worker；function：day-to-day vs decision support；design：application- vs subject-oriented。
+Data：current、isolated vs historical、summarized、multidimensional；access：read/write vs lots of scans。
+#records：tens vs millions；DB size：100MB–GB vs 100GB–TB；metric：transaction vs query throughput。
+DW1|23|Why a Separate Data Warehouse?
+兩邊都要高效能：DBMS tuned for OLTP；warehouse tuned for OLAP。
+唔同功能同 data：missing data（historical）、data consolidation、data quality。
+註：而家都有系統直接喺 relational DB 做 OLAP。
+DW1|25|From Tables and Spreadsheets to Data Cubes
+DW 基於 multidimensional data model，以 data cube 形式睇 data。
+Dimension tables（item、time）；fact table 有 measures（dollars_sold）同 keys。
+n-D base cube ＝ base cuboid；0-D 最高層 summary ＝ apex cuboid；cuboids 嘅 lattice ＝ data cube。
+DW1|26|Cube: A Lattice of Cuboids
+4 個 dimensions：time、item、location、supplier。
+0-D apex（all）→ 1-D（4 個）→ 2-D（6 個）→ 3-D（4 個）→ 4-D base（1 個）＝ 16 = 2⁴。
+DW1|27|A Sample Data Cube for Sales
+Dimensions：Product（TV、PC、VCR）、Date（1Qtr–4Qtr）、Country（U.S.A、Canada、Mexico）＋ sum。
+標註例子：Q1 TV 喺 USA 嘅總銷售；TV 喺 USA 全年總額；角落 All, All, All ＝ apex。
+DW1|28|Cuboids Corresponding to the (Sales) Cube
+3-D：product、date、country。
+Apex（all）→ 3 個 1-D → 3 個 2-D → base（product, date, country）＝ 8 個 cuboids。
+DW1|29|Conceptual Modeling of Data Warehouses
+Star schema：中間一個 fact table 連住一組 dimension tables。
+Snowflake schema：將部分 dimensional hierarchy normalize 成細 tables。
+Fact constellations：多個 fact tables 共用 dimension tables（galaxy schema）。
+DW1|30|Example of Star Schema
+Sales Fact Table：time_key、item_key、branch_key、location_key ＋ measures units_sold、dollars_sold、avg_sales。
+Dimensions：time（day … year）、item（name、brand、type、supplier_type）、branch、location（street、city、state、country）。
+DW1|31|Example of Snowflake Schema
+同一個 sales fact，但 item 拆出 supplier table、location 拆出 city table。
+Normalize 之後減 redundancy，但 query 要多 join。
+DW1|32|Example of Fact Constellation
+兩個 fact tables：Sales 同 Shipping（time_key、item_key、shipper_key、from_location、to_location、dollars_cost、units_shipped）。
+共用 time、item、location dimensions。
+DW1|33|Example of Star Schema with Data
+Product（100 Sweater、110 Shoes、125 Gloves）、Period（001–003, 1999 Q1）、Store（S1–S3）。
+Sales fact 每行：Product_Code、Period_Code、Store_Code、Units_Sold、Dollars_Sold、Dollars_Cost。
+DW1|34|Multiple Fact Tables ⇒ Galaxy Schema
+因為效能或其他原因定義多個 fact tables，例如唔同用戶要唔同 aggregation level。
+每個 aggregation level 一個 fact table 可以提升效能；設計者要權衡 storage 成本。
+DW1|35|Star Schema with Two Fact Tables
+Monthly Sales 同 Daily Sales 兩個 fact tables 共用 Period、Product、Store dimensions。
+即係 galaxy schema 可以有唔同 granularity（Quiz 5 Q3）。
+DW1|36|Snowflake Schema（解釋）
+Dimension 有自然 hierarchy（market → state → region → country）。
+兩個選擇：全部放入一個 flat table，或 normalize → snowflake。
+Snowflake ＝ star 嘅擴展版，所有 tables fully normalized。
+DW1|37|A Concept Hierarchy: Dimension (location)
+all → region（Europe、North America）→ country → city → office。
+例子：North_America → Canada → Vancouver → L. Chan、M. Wind。
+DW1|38|View of Warehouses and Hierarchies
+DBMiner 介面截圖：dimensions、measurements、cubes。
+Schema hierarchy：day &lt; {month &lt; quarter; week} &lt; year；set-grouping hierarchy：{1..10} &lt; inexpensive。
+DW1|39|Multidimensional Data
+Sales volume ＝ function of product、month、region。
+Hierarchical summarization paths：Industry → Category → Product；Region → Country → City → Office；Year → Quarter → Month／Week → Day。
+DW1|40|4-D Data Cube 例子
+Dimensions：time（quarters）、item（types）、location（cities）、supplier（SUP1–SUP3）。
+每個 supplier 一個 3-D cube，measure ＝ dollars_sold（thousands）。
+DW1|41|3-D Data Cube 例子
+Time × item × location（Chicago、New York、Toronto、Vancouver）。
+下面 Table 2.3 係同一 data 嘅 3-D 表格寫法（例如 Vancouver Q1 home entertainment 605）。
+DW1|42|Data Cube Measures: Three Categories
+Distributive：分割計再合併結果一樣（count、sum、min、max）。
+Algebraic：由 M 個 distributive 結果計（avg、min_N、standard_deviation）。
+Holistic：subaggregate 冇固定 storage 上限（median、mode、rank）。
+DW1|43|Typical OLAP Operations
+Roll up：climb hierarchy 或 dimension reduction；drill down：反方向或加新 dimensions。
+Slice and dice：project and select；pivot：rotate，3D 變一系列 2D。
+Drill across（跨 fact tables）、drill through（落到 back-end relational tables，SQL）。
+DW1|44|Typical OLAP Operations（圖）
+中間 cube（location cities × time quarters × item types）。
+Roll-up on location（city → country）；drill-down on time（quarter → month）。
+Slice time = Q1；dice（Toronto／Vancouver、Q1／Q2、home entertainment／computer）；pivot 轉軸。
+DW1|45|Roll-up Operation
+對一個或多個 dimensions 做更高層 aggregation。
+等於用 attribute hierarchy 做 GROUP BY；亦可以理解為減少 dimensions。
+被省略嘅 dimension 唔再分開計 measure。
+DW1|46|Drill Down Operation
+睇更細層次：例如紙巾三種 package size 嘅總銷售 → 再按顏色分。
+等於喺報表加一欄（color column）。
+可能要 OLAP tool reach back 去 DW（甚至 operational data）攞 detailed data。
+DW1|47|Slicing and Dicing a Cube
+Slicing 產生簡單 2-D table／view（例如 product = shoes）。
+Slice-and-dice：喺部分 dimensions 上 project，並揀被捨棄 dimensions 嘅某些值。
+Pivoting：轉換視角，例如由「同月每間店賣幾多鞋」嘅角度睇。
+DW1|48|OLAP Slice 同 Dice（圖）
+Slice：一個 dimension 固定一個值，令多維資訊可以用 2-D spreadsheet 顯示（綠色一片）。
+Dice：由主 cube 切出一個細 sub-cube（紫色）。
+DW1|49|Browsing a Data Cube
+3-D 圖（location、product、revenue），方塊大細代表數值。
+Visualization、OLAP capabilities、interactive manipulation。
+DW1|50|Connective Summary
+Why DW：將散落嘅 business data 集中做單一可靠來源，加快 data-driven 決策。
+What：多種技術流程嘅 ecosystem；multi-dimensional model：data cube（dimensions + measures）。
+Star、snowflake、fact constellations；OLAP：drilling、rolling、slicing、dicing、pivoting。
+DW2|3|Types of Data Warehouse
+Enterprise warehouse：成個機構所有主題，統一 data。
+Data mart：對特定用戶組有價值嘅子集（例如 marketing data mart）；independent vs dependent。
+Virtual warehouse：operational DB 上嘅一組 views，只 materialize 部分 summary views。
+DW2|4|Data Warehouse Development: A Recommended Approach
+先 define a high-level corporate data model。
+再並行建 data marts 同 enterprise data warehouse（model refinement）。
+→ distributed data marts → multi-tier data warehouse。
+DW2|5|Multi-Tiered Architecture
+Data sources（operational DBs、other sources）→ extract／transform／load／refresh。
+Data storage：data warehouse ＋ data marts ＋ metadata、monitor & integrator。
+OLAP server（OLAP engine）→ front-end tools（analysis、query、reports、data mining）。
+DW2|6|Extraction, Transformation, and Loading (ETL)
+Extraction：由多個 heterogeneous、external sources 攞 data。
+Cleaning：搵錯同改正；transformation：legacy 格式 → warehouse 格式。
+Load：sort、summarize、consolidate、compute views、check integrity、build indices；refresh：將 source 更新傳去 DW。
+DW2|7|Metadata Repository
+Metadata ＝ 定義 warehouse objects 嘅 data：structure（schema、views、dimensions、hierarchies）。
+Operational metadata：data lineage、currency（active／archived／purged）、monitoring。
+Summarization algorithms、mapping、system performance、business data（terms、ownership、charging policies）。
+DW2|8|Design: A Business Analysis Framework
+四個 views：data warehouse view（fact + dimension tables）、top-down view。
+Data source view（operational systems 嘅資訊）、business query view（end-user 角度）。
+DW2|9|Data Warehouse Design Process
+揀 business process（orders、invoices）。
+揀 grain（atomic level of data）。
+揀 dimensions 同每個 fact record 嘅 measures——答 star schema 題就跟呢四步。
+DW2|10|Data Warehouse Usage
+Information processing：querying、basic statistics、reporting（crosstabs、charts）。
+Analytical processing：multidimensional analysis、OLAP（slice-dice、drilling、pivoting）。
+Data mining：knowledge discovery、associations、classification、prediction、visualization。
+DW2|11|From OLAP to OLAM
+點解 online analytical mining：DW data 質素高（integrated、cleaned）。
+有 ODBC、OLEDB、web、reporting 同 OLAP tools；可以用 drilling、dicing、pivoting 做 exploratory mining。
+Online 揀唔同 mining functions、algorithms、tasks。
+DW2|12|OLAP Server Architectures
+ROLAP：relational DBMS 存 warehouse data，scalability 好。
+MOLAP：sparse array multidimensional storage，pre-computed summary 快。
+HOLAP（Microsoft SQL Server）：低層 relational、高層 array；specialized SQL servers（Redbricks）。
+DW2|14|Views, OLAP and Materialization
+Decision support queries 係大 fact table 上嘅 aggregate queries；view materialization 可以加快。
+DW 本身可以睇成 operational DB 嘅 materialized view。
+要考慮：加快幾多 queries、要幾多 space、點影響 maintenance。
+DW2|15|Choosing Views to Materialize
+可選 views 範圍好大；materialized views 影響 storage 同 maintenance time。
+目標：materialize 一小組精心揀選、可以答大部分重要 queries 嘅 views。
+ROLAP engines 會根據 query 統計自動建議。
+DW2|16|Maintenance of Materialized Views
+令 view 同 base tables 一致 ＝ view refreshing。
+成本同 view 嘅變化成正比 → incremental。
+View maintenance policy：幾時 refresh。
+DW2|17|View Updates
+Immediate（同一個 transaction 內）或 deferred（base table 更新之後）。
+Deferred 可以：第一次 query 時、定期、或者一定數量更新之後 forced。
+DW2|18|View Refreshing and Aggregates
+Distributive aggregates 冇問題咁 refresh。
+Algebraic 有齊所需 data 就易 refresh；holistic 難，通常重新計。
+DW2|19|To summarize (view materialization)
+OLAP queries 係大 fact tables 上嘅 aggregates；materialization 可以加快。
+但影響 storage 同 maintenance；目標係揀一小組 views 答大部分重要 queries。
+DW2|20|Populating and Updating a DW
+軟件工具：data extraction、data cleaning、DW loading、DW refreshing（ETL）。
+目標：為決策提供高質素 data。
+DW2|21|Data Extraction
+由 operational DB 同 external sources 經 gateways 抽取。
+Gateway ＝ API，令 client 產生喺 server 執行嘅 SQL：ODBC、OLE、JDBC。
+DW2|22|Data Cleaning Tools
+Data migration：簡單轉換規則（Surname → Last_Name、pound → kg）。
+Data scrubbing：用 domain knowledge（ProductID → Prod_Name、852 → Hong Kong、填 Address）。
+Data auditing：掃 data 搵奇怪 pattern（從未賣出嘅產品、異常大嘅值）。
+DW2|23|Data Loading
+Load 前再 preprocess：sorting、summarization、aggregation、建 indexes、materialized views。
+大量 data、細時間窗（夜晚）→ 用 pipelined 同 parallel loading。
+DW2|24|Data Refreshing
+將 source data（operational、external）嘅更新傳到 DW 嘅 base 同 derived data。
+Refresh policy 兩個問題：frequency 同 procedures。
+DW2|25|To summarize (DW Population)
+Extraction 用 gateways；cleaning 處理不一致、integrity violations、可疑 pattern。
+Loading 可以 full 或 incremental；source data、base data（fact／dimension tables）、derived data（materialized views、indexes）。
+DW2|26|Summary
+Multi-dimensional model：data cube（dimensions、measures）、star／snowflake／constellations、OLAP operations。
+Architecture、design、usage（information processing、analytical processing、data mining、OLAM）。
+Implementation：partial vs full vs no materialization；populating DW。
+FDWA|1|FAQ-DW Q(a)(b)：MTR Octopus star schema（官方答案）
+三個 dimensions：Station、Period、Class；fact 有 from_station、to_station、period、class 四個 FK。
+Measures：Charge（total dollars）、Journey（total journeys）。
+Station table 被 fact 用兩次（from／to）。
+FDWA|2|FAQ-DW (b) 記錄 ＋ (c) 3D cube 題目
+Fact row：S5、S9、P4、1000、30K、3000；station、period、class tables 各一兩行。
+(c) Route × Time × Class 嘅 3D cube（May／June 2002、Adult／Student）。
+要做 slice、dice、roll-up。
+FDWA|3|FAQ-DW (c) 答案
+Slice Class = Adult → 2-D table（Month × Route）。
+Dice Month = May AND Class IN (Adult, Student) AND Route = S5→S9 → 3,000、1,200。
+Roll-up 到 Q2、所有 routes：Adult 11,500、Student 4,800。
+Q5|2|Quiz 5 Q2：OLAP operations
+答 1、4、5：roll-up（hierarchy 或減 dimension）、pivot（擺位不改數值）、dice（多個 dimensions）。
+2 錯：slice 只係一個 dimension；3 錯：drill-down 唔會加 attributes 入 fact table。
+Q5|3|Quiz 5 Q3：Star／snowflake／galaxy
+答 1、2、5：galaxy 共用 conformed dimensions；star denormalized 換快 query；snowflake 省 storage。
+3 錯：snowflake query 更複雜；4 錯：galaxy fact tables 可以唔同 granularity。
+PP25|5|2025 B4(b)：Taxi GPS data warehouse
+(i) star schema：3 個 dimension tables ＋ ≥ 2 measures，hint：distance、idle、time periods、Street → City → Region。
+(ii) 三個 OLAP 分析：month → week；只睇 region X；City × Quarter → Quarter × City。
+PP24|5|2024 B4(b)：網購 data warehouse 背景
+Customer transaction、Product、Seller 三個表。
+指定 4 dimensions（product、customer、seller、time）同 3 measures（dollar_sold、unit_sold、average_rating）。
+PP24|6|2024 B4(b) i–iii
+(i) star schema，每個 dimension ≥ 4 attributes（8 分）。
+(ii) 2 個 queries（4 分）；(iii) 由 apex cuboid 開始要咩 OLAP（3 分）。
+PP23|6|2023 B4(c)(d)：醫療 data cube
+(c) 揀一個醫療 context，3D cube：3 個 dimension tables ＋ fact table（8 分）。
+(d) roll-up 同 drill-down 點答一個 query（4 分）。
+PP22|7|2022 Q5：股票 DW
+(a) data cleaning tasks；(b) 3D cube 同 3 個 dimension tables。
+(c) roll-up／drill-down；(d) 一個 enquiry 例子。

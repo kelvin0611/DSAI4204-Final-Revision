@@ -1,0 +1,13 @@
+[["<h3>1. 咩係 ARM","concept",[["L2",2],["L2",3],["L2",4],["L2",5],["L2",6]]],
+["<h3>2. Support 同 confidence","concept",[["L2",7],["L2",8]]],
+["<h3>3. ARM 嘅 variants","concept",[["L2",9]]],
+["<h3>4. Apriori principle","concept",[["L2",11],["L2",12]]],
+["<h3>5. Apriori algorithm","concept",[["L2",13],["L2",14]]],
+["<h3>6. Candidate generation","concept",[["L2",15],["L2",16]]],
+["<h3>7. Rule generation","concept",[["L2",17],["L2",18],["L2",19],["L2",20]]],
+["<h3>8. Apriori 夠唔夠快","concept",[["L2",22],["L2",23]]],
+["<h3>9. Interestingness","concept",[["L2",25],["L2",26],["L2",27],["L2",28],["L2b",1],["L2b",2]]],
+["<h2 id=\"demo\">三、完整示範：2022 Q1(a)（12 分）</h2>","after",[["PP22",2]]],
+["<h3 id=\"pmid\">2026 期中（官方答案）</h3>","after",[["MX",2],["MX",3],["MX",4],["MX",5]]],
+["<h3 id=\"pt1\">Tutorial T1（官方答案）</h3>","after",[["T1A",1],["T1A",2],["T1A",3],["T1A",4],["T1A",5],["T1A",6]]],
+["<h3 id=\"pquiz\">Mock Quiz 0 同 Quiz 1（官方答案）</h3>","after",[["Q0",1],["Q1",1],["Q1",2],["Q1",3]]]]

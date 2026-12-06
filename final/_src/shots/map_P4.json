@@ -1,0 +1,12 @@
+[["<h3>1. Bayes theorem 同 MAP","concept",[["L4b",3],["L4b",4],["L4b",5],["L4b",6]]],
+["<h3>2. Naive Bayes classifier","concept",[["L4b",7],["L4b",8],["L4b",9],["L4b",10]]],
+["<h3>3. Association-based classification","concept",[["L4b",11]]],
+["<h3>4. Eager vs lazy；kNN","concept",[["L4b",12],["L4b",13],["L4b",14]]],
+["<h3>5. Neural networks（概覽）","concept",[["L4b",15],["L4b",16]]],
+["<h3>6. Classification measures","concept",[["L4b",18],["L4b",19],["L4b",20]]],
+["<h3>7. Ensemble：collective wisdom","concept",[["L4b",22],["L4b",23],["L4b",24],["L4b",25]]],
+["<h3>8. Bagging：Random Forest","concept",[["L4b",26],["L4b",27],["L4b",28],["L4b",29],["L4b",30],["L4b",31],["L4b",32]]],
+["<h3>9. Boosting：AdaBoost","concept",[["L4b",34],["L4b",35],["L4b",36],["L4b",37],["L4b",38],["L4b",39],["L4b",40],["L4b",41],["L4b",42]]],
+["<h2 id=\"demo\">三、完整示範：2023 B2（20 分）</h2>","after",[["PP23",3],["PP23",4]]],
+["<h3 id=\"p25\">2025 B2 (e)：kNN k = 1（6 分）</h3>","after",[["PP25",3]]],
+["<h3 id=\"pt4\">Tutorial T4（官方答案）</h3>","after",[["T4A",1],["T4A",2],["T4A",3],["T4A",4],["T4A",5]]]]

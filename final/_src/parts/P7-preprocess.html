@@ -1,0 +1,425 @@
+<h1>P7 · Data Preprocessing 同 Feature Engineering（L5 + Data Preprocessing）</h1>
+<p class="sub"><span class="tag t-must">必考</span> Final Section B4 前半（約 4–8 分）年年有 binning／smoothing／normalization／missing value；2022 Q3 整條（20 分）係 time series 嘅 normalization 同 feature 設計 · 對應 L5、DataPreprocessing、FAQ-Data Preprocessing、Quiz 3、Quiz 5 Q1、2022 Q3、2023 B4(a)(b)、2024 B4(a)、2025 B4(a)</p>
+<ul class="toc">
+<li><a href="#exam">一、點考</a></li><li><a href="#notes">二、筆記：由零講起</a></li>
+<li><a href="#demo">三、完整示範：2025 B4(a)</a></li><li><a href="#past">四、Past paper 全答</a></li>
+<li><a href="#drill">五、Drill：預測／變體題</a></li><li><a href="#fill">六、填充／互動表</a></li>
+<li><a href="#mcq">七、T/F + MC</a></li><li><a href="#short">八、短答題</a></li><li><a href="#faq">九、常見疑問</a></li></ul>
+
+<h2 id="exam">一、點考</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li><b>Binning</b>：先排序再分 bin。Equi-<b>width</b>：每個 bin 闊度一樣 \(W=(B-A)/N\)；equi-<b>depth</b>：每個 bin 個數一樣。</li>
+<li><b>Smoothing by bin means</b>：bin 入面全部換做平均（總平均不變）；<b>by bin boundaries</b>：換做較近嗰個邊界值（min 或 max）。</li>
+<li><b>Normalization</b>：min-max \(v' = \frac{v-min}{max-min}(new\_max-new\_min)+new\_min\)；z-score \(v'=\frac{v-mean}{std}\)；decimal scaling \(v'=v/10^j\)。</li>
+<li><b>Missing value</b>：ignore tuple、global constant、attribute mean、<b>同一 class 嘅 mean／mode</b>（考試最常用）、most probable value（Bayes／tree／association rules）。</li>
+<li>Feature engineering：encoding（label、one-hot、frequency）、imputation、transformation、discretization、datetime、GIS。</li></ul></div>
+
+<h3>歷年題目／分數</h3>
+<div class="tw"><table class="stack"><tr><th>卷</th><th>題目（點樣問）</th><th>分數</th></tr>
+<tr><td>2025 B4(a)</td><td>12 個 GPS 讀數（latitude、longitude）：(i) 3 bins smoothing by bin means，答 T1–T3 (ii) min-max 到 [0, 1]，答 T1–T3 (iii) 呢個 normalization 合唔合理</td><td>3+3+2 = 8</td></tr>
+<tr><td>2024 B4(a)</td><td>13 個網店價錢：(i) equi-width 4 bins + smoothing by bin means (ii) equi-depth 4 bins 列每個 bin</td><td>3+2 = 5</td></tr>
+<tr><td>2023 B4(a)(b)</td><td>醫療 records：(a) 用同一 class（Fever、Disease）嘅 mean／mode 填 2 個 missing (b) Age 有 noise（105），equi-depth 4 bins bin means，列晒 smoothed Age</td><td>4+4 = 8</td></tr>
+<tr><td>2022 Q3</td><td>1000 隻股 20 年收市價：clustering／classification 前要唔要 normalize、用 20 年啱唔啱、intra-stock clustering、class attribute 同 features、train/test split</td><td>10+10 = 20</td></tr>
+<tr><td>Quiz 3、Quiz 5 Q1</td><td>Redundant vs irrelevant、ARM 填 missing、equal-width vs equal-depth、smoothing 方法</td><td>4</td></tr></table></div>
+
+<h3>答題步驟</h3>
+<ol class="steps">
+<li><b>排序</b>所有數值（binning 一定要先 sort）。</li>
+<li>Equi-depth：每個 bin 個數 ＝ n / N（除唔盡要講你點分，例如 3, 3, 3, 4）。Equi-width：\(W=(max-min)/N\)，寫出每個區間（講清楚邊界屬邊個 bin）。</li>
+<li>計每個 bin 嘅 mean（或者 boundaries），將原本數值逐個換。</li>
+<li>如果題目問「T1、T2、T3」嘅值，要<b>按原本次序</b>答返佢哋各自喺邊個 bin。</li>
+<li>Normalization：寫公式、min、max，再代入。</li></ol>
+<div class="warn"><b>年年有人中伏</b><ul>
+<li>Equi-width 嘅 bin 可以係<b>空</b>（2024：第 3 個 bin 冇數），outlier 會撐大範圍。</li>
+<li>Smoothing by bin means 之後總平均不變；by boundaries 就會變。</li>
+<li>Min-max 對 <b>latitude、longitude 分開做</b>會扭曲地理距離（2025 iii）。</li></ul></div>
+
+<h2 id="notes">二、筆記：由零講起</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>真實 data 係 dirty：<b>incomplete</b>（漏 value）、<b>noisy</b>（錯誤、outlier）、<b>inconsistent</b>（code／名唔一致）。No quality data, no quality mining results。</li>
+<li>Preprocessing 四大工作：<b>cleaning、integration、transformation、reduction</b>（加 discretization）。</li>
+<li>Feature engineering 決定 ML／DM 成敗（Pedro Domingos），data scientist 80% 時間做 data preparation。</li></ul></div>
+
+<div class="concept" id="c1">
+<h3>1. 點解要 preprocess：data quality</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Data 唔齊、有 noise、唔一致，mining 出嚟嘅結果就唔可信；data warehouse 需要一致、高質嘅 integrated data。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>Dirty data 三種：incomplete、noisy、inconsistent。</li>
+<li>Data quality 多維：accuracy、completeness、consistency、timeliness、believability、value added、interpretability、accessibility。</li>
+<li>KDD process：databases → cleaning & integration → data warehouse → selection & transformation → data mining → pattern evaluation → knowledge。</li></ul>
+<details class="shot"><summary>📷 Data Preprocessing slide 2：Why preprocess the data?</summary><figure><img src="img/DP/p2.jpg" loading="lazy" alt="Data Preprocessing slide 2"><ul><li>KDD process 圖：databases → cleaning & integration → data warehouse → selection & transformation → data mining → pattern evaluation。</li><li>真實 data dirty：incomplete、noisy、inconsistent。</li><li>No quality data, no quality mining results；data warehouse 需要一致整合嘅 quality data。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 3：Multi-Dimensional Measure of Data Quality</summary><figure><img src="img/DP/p3.jpg" loading="lazy" alt="Data Preprocessing slide 3"><ul><li>Accuracy、completeness、consistency、timeliness。</li><li>Believability、value added、interpretability、accessibility。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c2">
+<h3>2. Preprocessing 四大工作一覽</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Cleaning（補漏、去 noise、改 inconsistent）→ Integration（合併多個 source）→ Transformation（normalize、aggregate）→ Reduction（減 data 量但結果差唔多）。</p>
+<span class="lab pic">流程圖</span>
+<figure class="fig"><svg viewBox="0 0 340 330" role="img" aria-label="preprocessing tasks">
+<rect class="ac" x="20" y="10" width="300" height="56" rx="10"/><text x="170" y="32" text-anchor="middle" class="b">1. Data cleaning</text><text x="170" y="52" text-anchor="middle" class="small">fill missing、smooth noise、outliers、inconsistency</text>
+<rect class="bl" x="20" y="86" width="300" height="56" rx="10"/><text x="170" y="108" text-anchor="middle" class="b">2. Data integration</text><text x="170" y="128" text-anchor="middle" class="small">multiple DBs／cubes／files → coherent store</text>
+<rect class="hl" x="20" y="162" width="300" height="56" rx="10"/><text x="170" y="184" text-anchor="middle" class="b">3. Data transformation</text><text x="170" y="204" text-anchor="middle" class="small">normalization、aggregation、generalization</text>
+<rect class="wn" x="20" y="238" width="300" height="56" rx="10"/><text x="170" y="260" text-anchor="middle" class="b">4. Data reduction（+ discretization）</text><text x="170" y="280" text-anchor="middle" class="small">dimensionality、numerosity、discretization</text>
+<g class="ln"><line x1="170" y1="66" x2="170" y2="84"/><line x1="170" y1="142" x2="170" y2="160"/><line x1="170" y1="218" x2="170" y2="236"/></g>
+<text x="170" y="318" text-anchor="middle" class="small">實際上會重複、唔一定順序做</text>
+</svg><figcaption>Major tasks in data preprocessing（DP slide 4–5）</figcaption></figure>
+<details class="shot"><summary>📷 Data Preprocessing slide 4：Major Tasks in Data Preprocessing</summary><figure><img src="img/DP/p4.jpg" loading="lazy" alt="Data Preprocessing slide 4"><ul><li>Cleaning：填 missing、smooth noise、搵／刪 outliers、解決 inconsistency。</li><li>Integration：合併多個 DB、cube、files；transformation：normalization、aggregation。</li><li>Reduction：減量但結果相同；discretization 係 reduction 嘅一部分，對數值 data 特別重要。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 5：Forms of data preprocessing（圖）</summary><figure><img src="img/DP/p5.jpg" loading="lazy" alt="Data Preprocessing slide 5"><ul><li>四步圖解：cleaning（修正錯誤、填 missing、去重）、integration（CRM + sales files 合併）。</li><li>Transformation（decimal scaling 例子 −2, 32, 100 … → −0.02, 0.32, 1.00）；reduction（2000 × 126 → 500 × 40）。</li><li>註：只係示意，唔一定順序做。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 37：Summary</summary><figure><img src="img/DP/p37.jpg" loading="lazy" alt="Data Preprocessing slide 37"><ul><li>Data preparation 對 warehousing 同 mining 都係大問題。</li><li>包括 cleaning、integration、reduction、feature selection、discretization；仍然係研究熱點（privacy preserving）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c3">
+<h3>3. Missing value：點樣填</h3>
+<span class="lab one">一句講完</span>
+<p class="one">由最粗到最聰明：刪 tuple → 人手填 → global constant → attribute mean → <b>同一 class 嘅 mean／mode</b> → 用 Bayes／decision tree／association rules 估最可能嘅值。</p>
+<div class="tw"><table><tr><th>方法</th><th>點做</th><th>缺點</th></tr>
+<tr><td>Ignore the tuple</td><td>成筆刪走（通常 class label 漏咗先咁做）</td><td>浪費 data；每個 attribute 漏嘅比例唔同時效果差</td></tr>
+<tr><td>Fill manually</td><td>人手填</td><td>費時、做唔到</td></tr>
+<tr><td>Global constant</td><td>填 "unknown"</td><td>算法可能當佢係一個新 class</td></tr>
+<tr><td>Attribute mean／mode</td><td>成欄平均（數字）或最多（類別）</td><td>忽略 class 分別</td></tr>
+<tr><td><b>Class-conditional mean／mode</b></td><td>只用同一 class 嘅 records 計</td><td>較聰明（2023 B4a、FAQ Q2）</td></tr>
+<tr><td>Most probable value</td><td>Bayesian、decision tree、association rules 推斷</td><td>複雜，要 model</td></tr></table></div>
+<span class="lab eg">例子：用 association rules 估（Aggarwal et al., KDD 2006）</span>
+<p>Assistant → SL-3（conf 100%）⇒ Catherine 嘅 salary level ＝ SL-3；Manager ∧ SL-5 → University（66.7%）⇒ Franky 嘅 education ＝ University。</p>
+<span class="lab trap">易錯（Quiz 3 Q2）</span>
+<ul><li>ARM 填 missing 唔保證填晒：record 對唔上任何 rule 嘅 antecedent 就填唔到。</li>
+<li>降低 min_sup 會令 rules <b>多咗</b>（唔係少咗）；罕見值根本入唔到 frequent itemsets，所以填唔到。</li></ul>
+<span class="lab">時間序列（FAQ Q3b）</span>
+<p>等距時間點可以用 <b>linear interpolation</b>：T3 = (140 + 130)/2 = 135（前後各 1 點），或用前後各 2 點平均 (135 + 140 + 130 + 130)/4 = 133.75。</p>
+<details class="shot"><summary>📷 L5 slide 14：Missing Data Imputation</summary><figure><img src="img/L5/p14.jpg" loading="lazy" alt="L5 slide 14"><ul><li>Missing values 好常見，例如 sales data 冇客人收入。</li><li>原因：儀器故障、同其他 data 不一致被刪、誤解冇輸入、輸入時唔覺得重要、冇記錄歷史變更。</li><li>Missing data 可能要推斷，但點推？</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 15：How to Handle Missing Data?</summary><figure><img src="img/L5/p15.jpg" loading="lazy" alt="L5 slide 15"><ul><li>Ignore tuple（class label 漏先做）；人手填（費時）；global constant（unknown 會變新 class）。</li><li>Attribute mean；同一 class 嘅 attribute mean（smarter）。</li><li>藍字：most probable value——inference-based，例如 Bayesian formula、decision tree、association-based。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 16：Guessing the missing data（Aggarwal et al., KDD2006）（1）</summary><figure><img src="img/L5/p16.jpg" loading="lazy" alt="L5 slide 16"><ul><li>10 個人嘅 Title、Gender、M.Status、Education、Salary Level。</li><li>Catherine 想隱藏 salary、Franky 隱藏 education、Grace 隱藏 marriage status、Ivan、Jenny 隱藏 gender → 下表綠格係 missing。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 17：Guessing the missing data（2）</summary><figure><img src="img/L5/p17.jpg" loading="lazy" alt="L5 slide 17"><ul><li>用 association analysis：R1 Assistant → SL-3（100%）；R2 Manager ∧ SL-5 → University（66.7%）；R3 Manager ∧ Female → Married（66.7%）。</li><li>推斷：Catherine SL-3、Franky university、Grace married。</li><li>示範 ARM 可以用嚟填 missing（Quiz 3 Q2）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 7：Data Cleaning</summary><figure><img src="img/DP/p7.jpg" loading="lazy" alt="Data Preprocessing slide 7"><ul><li>填 missing values（feature engineering 講過）。</li><li>搵 outliers（anomaly detection）同 smooth noisy data（noise filtering）。</li><li>改正 inconsistent data。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c4">
+<h3>4. Noise 同 smoothing：binning、clustering、regression</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Noise ＝ 量度值嘅隨機誤差；用 binning（mean／median／boundaries）、clustering（換做 cluster 中心）、regression（換做直線上嘅值）、或人機一齊檢查嚟 smooth。</p>
+<span class="lab pic">圖解（DP slide 10：4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34，equi-depth 3 bins）</span>
+<figure class="fig"><svg viewBox="0 0 340 230" role="img" aria-label="binning smoothing">
+<text x="10" y="20" class="b">原本（已排序）</text>
+<text x="10" y="44" font-size="13">Bin 1: 4, 8, 9, 15</text><text x="10" y="64" font-size="13">Bin 2: 21, 21, 24, 25</text><text x="10" y="84" font-size="13">Bin 3: 26, 28, 29, 34</text>
+<rect class="hl" x="175" y="28" width="155" height="62" rx="8"/><text x="252" y="46" text-anchor="middle" class="b">By bin means</text>
+<text x="252" y="64" text-anchor="middle" font-size="12">9 9 9 9 ／ 23 23 23 23</text><text x="252" y="82" text-anchor="middle" font-size="12">29 29 29 29</text>
+<rect class="wn" x="175" y="110" width="155" height="62" rx="8"/><text x="252" y="128" text-anchor="middle" class="b">By bin boundaries</text>
+<text x="252" y="146" text-anchor="middle" font-size="12">4 4 4 15 ／ 21 21 25 25</text><text x="252" y="164" text-anchor="middle" font-size="12">26 26 26 34</text>
+<text x="10" y="120" class="small">Boundaries：每個值換做</text><text x="10" y="136" class="small">較近嗰個 min 或 max</text>
+<text x="10" y="152" class="small">（9 近 4 → 4；15 自己係 max）</text>
+<text x="170" y="200" text-anchor="middle" class="small">Means：bin 平均（總平均不變）</text>
+<text x="170" y="218" text-anchor="middle" class="small">Boundaries：總平均會改變</text>
+</svg><figcaption>Smoothing by binning 兩種做法</figcaption></figure>
+<span class="lab trap">易錯（Quiz 5 Q1）</span>
+<ul><li>Bin 大咗 → smoothing 效果大咗，但太大會抹走真 pattern。</li>
+<li>Equal-width 對 outlier <b>好敏感</b>；equal-frequency 處理 outlier 較好。</li>
+<li>Bin boundaries 係換做最近嘅 min／max，<b>唔係 median</b>。</li></ul>
+<details class="shot"><summary>📷 Data Preprocessing slide 8：Data Smoothing: A Representative Data Cleaning Task</summary><figure><img src="img/DP/p8.jpg" loading="lazy" alt="Data Preprocessing slide 8"><ul><li>Noise ＝ 量度變數嘅隨機誤差或 variance。</li><li>原因：儀器、輸入、傳送、技術限制、命名唔一致。</li><li>其他問題：duplicate records、incomplete data、inconsistent data（2022 Q5a cleaning tasks 可以抄）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 9：How to Smooth Noisy Data?</summary><figure><img src="img/DP/p9.jpg" loading="lazy" alt="Data Preprocessing slide 9"><ul><li>Binning：先排序分 equi-depth bins，再 by bin means、median、boundaries smooth。</li><li>Clustering：搵同刪 outliers；combined computer and human inspection。</li><li>Regression：fit 落 regression function。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 10：Smoothing by Binning（例子）</summary><figure><img src="img/DP/p10.jpg" loading="lazy" alt="Data Preprocessing slide 10"><ul><li>4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34 分 3 個 equi-depth bins。</li><li>By bin means：9, 9, 9, 9／23 ×4／29 ×4。</li><li>By bin boundaries：4, 4, 4, 15／21, 21, 25, 25／26, 26, 26, 34；原本 data 會被 smoothed data 取代。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 11：Smoothing by Cluster Analysis</summary><figure><img src="img/DP/p11.jpg" loading="lazy" alt="Data Preprocessing slide 11"><ul><li>Cluster A、B、C 同幾個 outliers。</li><li>Data（包括 outliers）會被換做最近嘅 cluster center（+ 號）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 12：Smoothing by Regression</summary><figure><img src="img/DP/p12.jpg" loading="lazy" alt="Data Preprocessing slide 12"><ul><li>直線 y = x + 1；Y1 被換做直線上嘅 Y1'（垂直投影）。</li><li>即係用 fitted function 嘅值代替原本有 noise 嘅值（Quiz 5 Q1 option 3）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c5">
+<h3>5. Binning：equal-width vs equal-depth</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Equal-width：範圍平均切 N 份（簡單，但 outlier／skew 會令大部分數擠埋一齊）；equal-depth：每個 bin 一樣多個數（處理 skew 好，但相同嘅值可能被切開）。</p>
+$$W = \frac{B - A}{N}\quad(A = \min,\ B = \max)$$
+<span class="lab eg">例子（L5 slide 23：4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34）</span>
+<div class="grid2"><div class="tip"><b>Equi-width（W = 10）</b><ul><li>[4, 14)：4, 8, 9</li><li>[14, 24)：15, 21, 21</li><li>[24, 34]：24, 25, 26, 28, 29, 34</li></ul></div>
+<div class="memo"><b>Equi-depth（size = 4）</b><ul><li>4, 8, 9, 15</li><li>21, 21, 24, 25</li><li>26, 28, 29, 34</li></ul></div></div>
+<span class="lab">K-means discretization</span>
+<p>用 1-D k-means 將數值分做 k 組：貼合 data 分佈，但要揀 k，邊界可能唔穩定（L5 slide 21）。</p>
+<span class="lab trap">易錯（Quiz 3 Q3）</span>
+<ul><li>Equal-depth 會將 skewed distribution「壓平」做 uniform histogram（每個 bin 一樣多），唔係保留原本形狀。</li>
+<li>處理 skew／long tail：equal-depth 較好，唔係 equal-width。</li>
+<li>邊界寫法：L5 用 [a, b)（最後一個 bin 包埋 max）；FAQ 用 (a, b]。兩樣都得，寫清楚就得。</li></ul>
+<details class="shot"><summary>📷 L5 slide 20：Discretization: From Continuous to Discrete</summary><figure><img src="img/L5/p20.jpg" loading="lazy" alt="L5 slide 20"><ul><li>定義：將連續 attribute 變成有限個區間／類別。</li><li>點解：Naive Bayes、decision tree、association rules 需要或者做得好啲；減 noise、易解釋；壓縮 data。</li><li>Trade-off：bin 太少失細節、太多冇意義；方法分 unsupervised、supervised、advanced。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 21：Unsupervised Discretization Methods</summary><figure><img src="img/L5/p21.jpg" loading="lazy" alt="L5 slide 21"><ul><li>Equal-width：簡單快，但對 outliers 同 skew 敏感。</li><li>Equal-frequency（quantile）：處理 skew 好，但相似值可能被分開。</li><li>K-means discretization：貼合分佈，但要揀 k、邊界可能唔穩定。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 22：Binning: Simple discretization methods</summary><figure><img src="img/L5/p22.jpg" loading="lazy" alt="L5 slide 22"><ul><li>Equal-width：N 個一樣闊嘅區間，W = (B − A)/N；最直接，但 outliers 主導、skew 處理差。</li><li>Equal-depth：每個區間樣本數差唔多；scaling 好，但 categorical attributes 難處理。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 23：Binning Methods（例子）</summary><figure><img src="img/L5/p23.jpg" loading="lazy" alt="L5 slide 23"><ul><li>Price：4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34。</li><li>Equi-width W = (34 − 4)/3 = 10：[4,14) 4, 8, 9；[14,24) 15, 21, 21；[24,34] 24…34。</li><li>Equi-depth size 4：{4, 8, 9, 15}、{21, 21, 24, 25}、{26, 28, 29, 34}。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c6">
+<h3>6. Normalization：min-max、z-score、decimal scaling</h3>
+<span class="lab one">一句講完</span>
+<p class="one">將數值縮放到細而固定嘅範圍，令唔同單位／尺度嘅 attributes 可以公平比較（距離計算、clustering、kNN 尤其需要）。</p>
+$$v' = \frac{v - min_A}{max_A - min_A}(new\_max_A - new\_min_A) + new\_min_A$$
+$$v' = \frac{v - mean_A}{std\_dev_A}\qquad\qquad v' = \frac{v}{10^j}\ \ (j \text{ 係令 } \max|v'| \le 1 \text{ 嘅最細整數})$$
+<span class="lab eg">例子（FAQ Q3a：兩段 time series）</span>
+<p>Subsequence 1：130, 135, 130, 125, 130 → min-max 0.5, 1, 0.5, 0, 0.5；Subsequence 2：5, 5.5, 6, 5, 5.5 → 0, 0.5, 1, 0, 0.5。兩條形狀就可以直接比較。（亦可以除以第一個值：130/130, 135/130 …）</p>
+<span class="lab trap">易錯</span>
+<ul><li>Min-max 對 outlier 敏感，而且新 data 超出舊 min／max 會出界。</li>
+<li>2025 GPS：latitude、longitude 各自 normalize，兩個方向嘅比例唔同（9° vs 12°），距離同形狀會變形。</li></ul>
+<details class="shot"><summary>📷 L5 slide 18：(Numeric) Data Transformation</summary><figure><img src="img/L5/p18.jpg" loading="lazy" alt="L5 slide 18"><ul><li>Smoothing（去 noise）、aggregation（summarization、data cube）、generalization（concept hierarchy climbing）。</li><li>Normalization（min-max、z-score、decimal scaling）。</li><li>Attribute／feature construction：由現有 attributes 造新嘅。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 19：Normalization 公式</summary><figure><img src="img/L5/p19.jpg" loading="lazy" alt="L5 slide 19"><ul><li>Min-max：v' = (v − min)/(max − min) × (new_max − new_min) + new_min。</li><li>z-score：v' = (v − mean)/std_dev。</li><li>Decimal scaling：v' = v/10^j，j 係令 max|v'| ≤ 1 嘅最細整數。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 16：Data Transformation</summary><figure><img src="img/DP/p16.jpg" loading="lazy" alt="Data Preprocessing slide 16"><ul><li>Smoothing、aggregation（summarization、data cube）、generalization（concept hierarchy climbing）。</li><li>Normalization：min-max、z-score、decimal scaling。</li><li>Attribute／feature construction。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 17：Data Transformation: Normalization</summary><figure><img src="img/DP/p17.jpg" loading="lazy" alt="Data Preprocessing slide 17"><ul><li>同 L5 slide 19 一樣三條公式。</li><li>Min-max 可以指定新範圍（new_min、new_max）；z-score 用 mean 同 std_dev；decimal scaling 用 10^j。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c7">
+<h3>7. Data integration 同 transformation</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Integration：將多個 source 合埋，要解決 schema、entity identification、value conflict、redundancy；transformation：smoothing、aggregation、generalization、normalization、feature construction。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Schema integration</b>：整合 metadata；<b>entity identification</b>：A.cust-id ≡ B.cust-#。</li>
+<li><b>Value conflicts</b>：同一個 entity 喺唔同 source 數值唔同（單位：metric vs British）。</li>
+<li><b>Redundancy</b>：同一 attribute 唔同名、derived attribute（annual revenue）；用 <b>correlation analysis</b> 搵。</li>
+<li>Transformation：smoothing、aggregation（data cube）、generalization（concept hierarchy climbing）、normalization、attribute construction。</li></ul>
+<details class="shot"><summary>📷 Data Preprocessing slide 14：Data Integration</summary><figure><img src="img/DP/p14.jpg" loading="lazy" alt="Data Preprocessing slide 14"><ul><li>將多個 source 合成 coherent store；schema integration（metadata）。</li><li>Entity identification problem：A.cust-id ≡ B.cust-#。</li><li>Data value conflicts：同一 entity 唔同 source 數值唔同（metric vs British units）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 15：Handling Redundant Data in Data Integration</summary><figure><img src="img/DP/p15.jpg" loading="lazy" alt="Data Preprocessing slide 15"><ul><li>同一 attribute 喺唔同 DB 有唔同名；derived attribute（annual revenue）。</li><li>用 correlation analysis 搵 redundancy。</li><li>小心整合可以減 redundancy、inconsistency，提升 mining 速度同質素；data warehouse 提供工具。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c8">
+<h3>8. Data reduction：dimensionality、numerosity、sampling</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Data 太大就減：減 attributes（feature selection／extraction、PCA）或者減 records（regression、histogram、clustering、sampling），結果要差唔多。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li><b>Feature selection</b>：揀 k &lt; d 個 features（forward、backward、floating search，2^d 個 subsets，greedy hill climbing）。</li>
+<li><b>Feature extraction</b>：將 d 維投影去 k 維新 features（PCA、LDA、FA）。</li>
+<li><b>PCA</b>：搵投影後 variance 最大嘅線，再搵垂直嘅第二條……（unsupervised）；LDA 最大化 class 分離（supervised）。</li>
+<li><b>Decision tree induction</b>：樹冇用到嘅 attributes 可以刪（{A1, A4, A6} 省 50%）。</li>
+<li><b>Numerosity</b>：parametric（regression 只存參數）；non-parametric（histograms、clustering、sampling）。</li>
+<li><b>Sampling</b>：simple random 喺 skew data 表現差；<b>stratified</b> 按每類比例抽。</li></ul>
+<details class="shot"><summary>📷 Data Preprocessing slide 19：Data Reduction Strategies</summary><figure><img src="img/DP/p19.jpg" loading="lazy" alt="Data Preprocessing slide 19"><ul><li>DW 可能有 terabytes，完整 data 分析太慢。</li><li>Reduction：體積細好多但分析結果（差唔多）一樣。</li><li>策略：dimensionality reduction、numerosity reduction、discretization and concept hierarchy generation。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 20：Dimensionality Reduction</summary><figure><img src="img/DP/p20.jpg" loading="lazy" alt="Data Preprocessing slide 20"><ul><li>Feature selection：揀最少 features，令 class 分佈接近用晒 features 嘅分佈；減 patterns、易明。</li><li>Feature extraction／transformation：將現有 features 組合成較少新 features（linear projection 或 nonlinear）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 21：Feature Selection vs Extraction</summary><figure><img src="img/DP/p21.jpg" loading="lazy" alt="Data Preprocessing slide 21"><ul><li>Selection：揀 k &lt; d 個重要 features，忽略其餘（subset selection）。</li><li>Extraction：將 d 維投影去 k &lt; d 個新維度（PCA、LDA、FA）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 22：Feature Selection: Subset Selection</summary><figure><img src="img/DP/p22.jpg" loading="lazy" alt="Data Preprocessing slide 22"><ul><li>d 個 features 有 2^d 個 subsets。</li><li>Forward search：由空集開始，每步加最好嘅 feature（greedy hill climbing）；backward：由全部開始逐個刪。</li><li>Floating search：加 k 個、刪 l 個。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 23：Linear dimensionality reduction（1）</summary><figure><img src="img/DP/p23.jpg" loading="lazy" alt="Data Preprocessing slide 23"><ul><li>將 n 維 data 線性投影去 k 維（k &lt;&lt; n），例如 10⁴ 維文字 → 3 維、MNIST 784 維 → 2 維。</li><li>有無限多個 k 維子空間，揀邊個？</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 24：Linear dimensionality reduction（2）</summary><figure><img src="img/DP/p24.jpg" loading="lazy" alt="Data Preprocessing slide 24"><ul><li>視乎任務：classification 最大化 class 分離（LDA，supervised 都得）。</li><li>Regression 最大化同 response 嘅 correlation（PLS）；unsupervised 保留最多 variance（PCA）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 25：PCA: Conceptual algorithm（1）</summary><figure><img src="img/DP/p25.jpg" loading="lazy" alt="Data Preprocessing slide 25"><ul><li>搵一條線，令 data 投影上去 variance 最大（紅線）。</li><li>灰色線係其他候選方向，投影 variance 較細。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 26：PCA: Conceptual algorithm（2）</summary><figure><img src="img/DP/p26.jpg" loading="lazy" alt="Data Preprocessing slide 26"><ul><li>搵第二條同第一條垂直、投影 variance 最大嘅線。</li><li>兩條線互相 orthogonal，所以新 features 之間冇重複資訊。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 27：PCA: Conceptual algorithm（3）</summary><figure><img src="img/DP/p27.jpg" loading="lazy" alt="Data Preprocessing slide 27"><ul><li>重複直到有 k 條互相垂直嘅線。</li><li>每點投影喺呢啲線上嘅位置 ＝ k 維新坐標。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 28：Decision Tree Induction for Dimensionality Reduction</summary><figure><img src="img/DP/p28.jpg" loading="lazy" alt="Data Preprocessing slide 28"><ul><li>起始 attributes {A1 … A6}；樹只用咗 A4、A1、A6。</li><li>Reduced attribute set {A1, A4, A6} → 省 50%。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 29：Numerosity Reduction</summary><figure><img src="img/DP/p29.jpg" loading="lazy" alt="Data Preprocessing slide 29"><ul><li>用另一種較細嘅 data 表示法。</li><li>Parametric：假設 model（例如 linear regression Y = α + βX），只存參數。</li><li>Non-parametric：histograms、clustering、sampling。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 30：Histograms</summary><figure><img src="img/DP/p30.jpg" loading="lazy" alt="Data Preprocessing slide 30"><ul><li>將 data 分 buckets，每個 bucket 只存平均（或總和）。</li><li>一維可以用 dynamic programming 最優地建；同 quantization 問題有關。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 31：Data Reduction By Clustering</summary><figure><img src="img/DP/p31.jpg" loading="lazy" alt="Data Preprocessing slide 31"><ul><li>分 clusters，只存 cluster representation。</li><li>Data 有明顯 clusters 先有效，「smeared」就唔得；可以 hierarchical、存喺多維 index tree。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 32：Data Reduction by Sampling</summary><figure><img src="img/DP/p32.jpg" loading="lazy" alt="Data Preprocessing slide 32"><ul><li>Mining 可以喺 sub-linear 時間跑；揀 representative subset。</li><li>Simple random sampling 喺 skew data 可能好差 → stratified sampling（按每類比例抽）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 33：Sampling（圖）</summary><figure><img src="img/DP/p33.jpg" loading="lazy" alt="Data Preprocessing slide 33"><ul><li>Raw data 三團；cluster／stratified sample 每團都有代表。</li><li>Random sample（極端情況）可能完全漏咗綠色嗰團。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c9">
+<h3>9. Discretization 同 concept hierarchy</h3>
+<span class="lab one">一句講完</span>
+<p class="one">將連續數值分做區間（discretization），或者將低層概念換成高層概念（concept hierarchy，例如 age → young／middle-aged／senior；building → street → district → city → country）。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>三類 attributes：nominal／categorical（冇次序）、ordinal（有次序，1–5 分）、continuous（實數）。</li>
+<li>點解：Naive Bayes、decision tree、association rules 需要／做得好啲 categorical data；減 noise、易解釋、壓縮 data。</li>
+<li>Trade-off：bin 太少失細節，太多冇意義。</li>
+<li>Concept hierarchy 用喺 DW（roll-up）同 generalized ARM（P2 概念 13）。</li></ul>
+<details class="shot"><summary>📷 Data Preprocessing slide 35：Discretization</summary><figure><img src="img/DP/p35.jpg" loading="lazy" alt="Data Preprocessing slide 35"><ul><li>三類 attributes：nominal／categorical（無序，例如顏色）、ordinal（有序，例如 5 分制）、continuous（實數）。</li><li>Discretization 將連續範圍分區間（例如 binning）。</li><li>原因：有啲 classification 只收 categorical；減 data size；準備進一步分析。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Preprocessing slide 36：Discretization and Concept Hierarchy</summary><figure><img src="img/DP/p36.jpg" loading="lazy" alt="Data Preprocessing slide 36"><ul><li>Discretization：分區間，用區間 label 取代實際值。</li><li>Concept hierarchy：用高層概念取代低層（age → young／middle-aged／senior）。</li><li>例子：building ⇒ street ⇒ district ⇒ city ⇒ country；用喺 generalized ARM。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c10">
+<h3>10. Feature engineering：做咩、點解</h3>
+<span class="lab one">一句講完</span>
+<p class="one">由 data 揀出同造出有用嘅 predictive signals；目的係令 input 合 algorithm 要求，同埋提升 model 表現。</p>
+<span class="lab">點解要做（L5 slide 6–7）</span>
+<ul><li>有啲 library（scikit-learn）唔接受 missing value 或 string。</li>
+<li>有啲 model 對數值大小、outlier 敏感。</li>
+<li>原始格式冇資訊（例如 timestamp），要拆開；變數組合（sum、mean）往往更有預測力。</li>
+<li>FE 係 domain-specific，比 learner 難；「More data beats a cleverer algorithm」、「Data is the King」；先試簡單 model。</li></ul>
+<span class="lab">Redundant vs irrelevant（Quiz 3 Q1）</span>
+<ul><li><b>Redundant</b>：資訊同其他 feature 重複（相對其他 features），例如攝氏同華氏溫度——兩個都 relevant 但 redundant。</li>
+<li><b>Irrelevant</b>：對 target 冇預測力（相對 target）。</li>
+<li>刪 irrelevant 通常唔傷 accuracy；刪 redundant 可能冇影響，亦可能輕微影響 random forest。</li></ul>
+<span class="lab">FE 清單（slide 9）</span>
+<p>Variable encoding、missing data imputation、numerical transformation、discretization、datetime、coordinates（GIS）、text／image／time series feature extraction、組合變數造新 feature。</p>
+<details class="shot"><summary>📷 L5 slide 2：Feature Engineering（Pedro Domingos）</summary><figure><img src="img/L5/p2.jpg" loading="lazy" alt="L5 slide 2"><ul><li>引言：ML 項目成敗最重要嘅因素係用咩 features。</li><li>帶出成堂嘅主題：feature 比 algorithm 更關鍵。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 3：What is feature engineering about?</summary><figure><img src="img/L5/p3.jpg" loading="lazy" alt="L5 slide 3"><ul><li>ML／DM 用 features 做 input 產生 output。</li><li>FE 目標：準備合 algorithm 要求嘅 input；提升 model 表現。</li><li>流程圖：data warehouse → FE（preprocess、揀 relevant features、造 synthetic features、丟壞 features 同 outliers）→ normalized data → model；Forbes 調查：80% 時間做 data preparation。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 4：Science or Art?（1）</summary><figure><img src="img/L5/p4.jpg" loading="lazy" alt="L5 slide 4"><ul><li>FE ＝ 由 data 揀同抽取有用嘅 predictive signals。</li><li>左圖：redundant feature（y 同 x 提供一樣資訊）；右圖：irrelevant feature（y 分唔到 clusters）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 5：Science or Art?（2）</summary><figure><img src="img/L5/p5.jpg" loading="lazy" alt="L5 slide 5"><ul><li>Cybersecurity 例子：fraud count 時間線（左）睇唔出 pattern。</li><li>拆成 weekday vs weekend（右）→ weekend 明顯多 → day-of-week feature 好有用。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 6：Why do we need to engineer features?</summary><figure><img src="img/L5/p6.jpg" loading="lazy" alt="L5 slide 6"><ul><li>有啲 library（scikit-learn）唔支援 missing values 或 strings；有啲 model 對 feature 大細／outliers 敏感。</li><li>有啲變數原始格式冇資訊（dates）；pre-processing 可以提升表現。</li><li>變數組合（sum、mean）往往更有預測力；transaction data 可以 aggregate 成 static view。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 7：More reasons behind</summary><figure><img src="img/L5/p7.jpg" loading="lazy" alt="L5 slide 7"><ul><li>最重要係 features：好多獨立而同 class 相關嘅 features 就易學。</li><li>FE 難過 learner，因為 domain-specific；自動產生大量候選 features 再按 information gain 揀。</li><li>太多 features 一齊試會太慢或者 overfitting（「Experience it in your competition」）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 8：Final comments about FE</summary><figure><img src="img/L5/p8.jpg" loading="lazy" alt="L5 slide 8"><ul><li>More data beats a cleverer algorithm；ML 第 3 個限制資源係 training data → Data is the King!</li><li>先試簡單 algorithm／model，複雜嘅要更多 tuning。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 9：What exactly do I need to do (FE)?</summary><figure><img src="img/L5/p9.jpg" loading="lazy" alt="L5 slide 9"><ul><li>10 項：encoding、missing data imputation、numerical transformation、discretization、datetime、coordinates（GIS）、text、image、time series、組合新變數。</li><li>House price 比賽只需要其中一部分。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 27：Take-home Messages</summary><figure><img src="img/L5/p27.jpg" loading="lazy" alt="L5 slide 27"><ul><li>FE 同 data preprocessing 有關（DW 部分再講）。</li><li>仲有好多方法（text、image、time series feature extraction）視乎應用。</li><li>FE 對 data mining 項目成功好關鍵（Pedro Domingos）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c11">
+<h3>11. Feature encoding：label、one-hot、frequency</h3>
+<span class="lab one">一句講完</span>
+<p class="one">將 categorical 變數字：label encoding（0, 1, 2，假設咗次序）、one-hot（每個類別一欄 0／1）、frequency（換做出現比例）。</p>
+<div class="tw"><table><tr><th>方法</th><th>例子</th><th>注意</th></tr>
+<tr><td>Labeled</td><td>A→0, B→1, C→2</td><td>假設有次序（通常錯），tree-based 方法 OK</td></tr>
+<tr><td>One-hot</td><td>City：Roma／Madrid／Istanbul → 3 個 0/1 欄</td><td>欄數會多</td></tr>
+<tr><td>Frequency</td><td>A 4/9 = 0.44、B 3/9 = 0.33、C 2/9 = 0.22</td><td>唔同類別可能同一個值</td></tr></table></div>
+<details class="shot"><summary>📷 L5 slide 10：Feature Encoding Methods</summary><figure><img src="img/L5/p10.jpg" loading="lazy" alt="L5 slide 10"><ul><li>將 categorical features 變 numeric，提供更細緻資訊、捕捉非線性關係。</li><li>大部分 ML 工具（XGBoost、gbm、glmnet、libsvm…）只接受數字。</li><li>方法：labeled、one-hot、frequency encoding。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 11：Labeled Encoding</summary><figure><img src="img/L5/p11.jpg" loading="lazy" alt="L5 slide 11"><ul><li>類別當做有序整數（A→0、B→1、C→2）——通常係錯嘅假設。</li><li>scikit-learn LabelEncoder；tree-based 方法用就 OK。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 12：One-hot Encoding</summary><figure><img src="img/L5/p12.jpg" loading="lazy" alt="L5 slide 12"><ul><li>每個類別一欄 binary 0／1（DictVectorizer、OneHotEncoder）。</li><li>例子：City 欄（Roma／Madrid／Istanbul）展開成 Istanbul、Madrid 等 flag 欄。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 13：Frequency Encoding</summary><figure><img src="img/L5/p13.jpg" loading="lazy" alt="L5 slide 13"><ul><li>按類別出現比例編碼到 0–1：A 4/9 = 0.44、B 3/9 = 0.33、C 2/9 = 0.22。</li><li>右表：每個 A 都變 0.44，如此類推。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c12">
+<h3>12. Datetime、GIS、text／image／time series features</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Raw timestamp、坐標、文字、圖片本身唔好直接用，要拆成有意義嘅 features。</p>
+<ul><li><b>Datetime</b>：year、month、day-of-week、is_weekend、is_holiday、hour、part-of-day；cyclical sin／cos；elapsed time、lag features（t−1、t−7）。</li>
+<li><b>GIS</b>：geographic（lat／lon，喺橢球面上）vs projected（平面 X／Y）坐標；坐標轉換、map projection——直接用 lat／lon 計 Euclidean distance 會變形（2025 B4a iii）。</li>
+<li><b>Text</b>：Bag-of-Words、TF-IDF、Word2Vec、BERT／GPT embeddings。<b>Image</b>：SIFT、HOG、CNN。<b>Time series</b>：mean、variance、trend、Fourier／wavelet、LSTM／Transformer。</li></ul>
+<details class="shot"><summary>📷 L5 slide 24：Engineering of datetime variables</summary><figure><img src="img/L5/p24.jpg" loading="lazy" alt="L5 slide 24"><ul><li>Raw timestamp 唔好直接用，要拆。</li><li>Calendar（year、month、day-of-week、quarter、is_weekend、is_holiday）、time-of-day、cyclical sin/cos（23:00 ≈ 00:00）。</li><li>Elapsed time（account age、days since last purchase）、lag features（t−1、t−7）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 25：Engineering of coordinates — GIS data</summary><figure><img src="img/L5/p25.jpg" loading="lazy" alt="L5 slide 25"><ul><li>Coordinate systems、geodetic datums（WGS 84、NAD 83）。</li><li>Geographic（lat／lon，三維橢球面）vs projected（平面 X／Y）。</li><li>坐標轉換、map projection、distortion management——2025 B4(a)(iii) 嘅理據。</li></ul></figure></details>
+<details class="shot"><summary>📷 L5 slide 26：Feature Extraction from Different Data Types</summary><figure><img src="img/L5/p26.jpg" loading="lazy" alt="L5 slide 26"><ul><li>Text：Bag-of-Words、TF-IDF、Word2Vec、BERT／GPT。</li><li>Image：SIFT、HOG、CNN。Time series：mean、variance、trend、Fourier／wavelet、LSTM／Transformer。</li></ul></figure></details>
+</div>
+
+<h2 id="demo">三、完整示範：2025 B4(a)（8 分）</h2>
+<details class="shot paper"><summary>📷 2025 期考原題 第 5 頁：2025 B4：GPS smoothing + taxi DW</summary><figure><img src="img/PP25/p5.jpg" loading="lazy" alt="2025 期考原題 第 5 頁"><ul><li>(a)(i) 3 bins smoothing by bin means；(ii) min-max；(iii) 合唔合理。</li><li>(b) taxi fleet 嘅 star schema 同 OLAP（見 P8）。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>12 個時間點 T1–T12，每點有 latitude 同 longitude → 兩個 attribute 要<b>分開</b>做。</li>
+<li>「partitioning the data into 3 bins」冇講 width 定 depth → course 嘅標準做法係 <b>先排序、equi-depth</b>（DP slide 9–10），寫 assumption。</li>
+<li>只要答 T1、T2、T3 嘅 smoothed 值，但要「Present both the partitioned bins」→ 3 個 bins 都要列。</li></ul></div>
+<div class="practice"><span class="src">2025 B4(a)(i) · 3 marks</span>
+<div class="tw"><table><tr><th></th><th>Bin 1</th><th>Bin 2</th><th>Bin 3</th></tr>
+<tr><td>Latitude（sorted）</td><td>36, 37, 37.5, 37.5 → mean 37</td><td>38, 38.5, 40, 40 → mean 39.125</td><td>41, 42, 44, 45 → mean 43</td></tr>
+<tr><td>Longitude（sorted）</td><td>110, 112, 114, 115 → mean 112.75</td><td>115.5, 116, 117, 118 → mean 116.625</td><td>119, 120, 120, 122 → mean 120.25</td></tr></table></div>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>12 個值 ÷ 3 bins = 每 bin 4 個（equi-depth）。</li><li>T1 lat 38.5 → bin 2 → 39.125；T2 lat 37、T3 lat 36 → bin 1 → 37。</li><li>T1–T3 longitude 120、122、120 全部喺 bin 3 → 120.25。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Assumption: equi-depth partitioning after sorting each attribute separately (12 values → 4 per bin).<br>Latitude bins: {36, 37, 37.5, 37.5} mean 37; {38, 38.5, 40, 40} mean 39.125; {41, 42, 44, 45} mean 43.<br>Longitude bins: {110, 112, 114, 115} mean 112.75; {115.5, 116, 117, 118} mean 116.625; {119, 120, 120, 122} mean 120.25.<br>Smoothed values: T1 = (39.125, 120.25); T2 = (37, 120.25); T3 = (37, 120.25).</div>
+<div class="tip"><b>另一個合理讀法：按時間分 bin</b>GPS 係 time series，亦可以按時間次序每 4 個讀數一個 bin（T1–T4、T5–T8、T9–T12）：latitude means 37.375、39、42.75；longitude means 120.25、116.375、113 → T1、T2、T3 全部 = (37.375, 120.25)。寫清楚 assumption，兩種都合理。</div>
+<div class="mark"><b>評分重點</b><ul><li>列 3 個 bins（每個 attribute）＋ bin means ＋ T1–T3 嘅值；講明 partition 方法。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B4(a)(ii) · 3 marks</span>
+$$lat' = \frac{lat - 36}{45 - 36},\qquad lon' = \frac{lon - 110}{122 - 110}$$
+<div class="eng"><b>ANSWER (English)</b>Min-max normalization to [0, 1] on the original GPS data: latitude min = 36, max = 45; longitude min = 110, max = 122.<br>T1: lat' = (38.5 − 36)/9 = 0.278, lon' = (120 − 110)/12 = 0.833.<br>T2: lat' = (37 − 36)/9 = 0.111, lon' = (122 − 110)/12 = 1.000.<br>T3: lat' = (36 − 36)/9 = 0.000, lon' = (120 − 110)/12 = 0.833.</div></div>
+
+<div class="practice"><span class="src">2025 B4(a)(iii) · 2 marks</span>
+<div class="k3"><b>🔑</b><ul><li>唔太合理：latitude 範圍 9°、longitude 範圍 12°，各自縮到 [0, 1] 等於兩個方向用唔同比例尺 → 距離、方向、軌跡形狀都變形。</li><li>而且 1° longitude 嘅實際距離隨緯度變；min-max 亦對 outlier 同新 data 出界敏感。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Not entirely reasonable. Latitude and longitude are two coordinates of the same location, so normalizing them separately to [0, 1] stretches the two directions by different factors (a 9° range vs a 12° range); geographic distances, directions and the trajectory's shape are distorted, which matters for distance-based mining such as clustering. In addition, one degree of longitude does not equal one degree of latitude on the Earth's surface, and min-max normalization is sensitive to outliers and to new points outside the old range. It is better to project the coordinates to a planar system (e.g. metres) or normalize both with a common scale.</div>
+<div class="mark"><b>評分重點</b><ul><li>立場 ＋ 一個合理理由（scale distortion／GIS 坐標特性／outlier）。答「合理」都要有理由（例如兩者單位唔同，normalize 令佢哋影響力相若）。</li></ul></div></div>
+
+<h2 id="past">四、Past paper 全答</h2>
+<p>Final 冇官方答案；所有數字用 Python 核對。FAQ-Data Preprocessing 有官方答案（有兩個細筆誤，已註明）。</p>
+
+<h3 id="p24">2024 B4(a)（5 分）</h3>
+<details class="shot paper"><summary>📷 2024 期考原題 第 5 頁：2024 B4(a)：網店價錢 binning</summary><figure><img src="img/PP24/p5.jpg" loading="lazy" alt="2024 期考原題 第 5 頁"><ul><li>13 個排好序嘅價錢，有個 outlier 103。</li><li>(i) equi-width 4 bins + smoothing by bin means（3 分）；(ii) equi-depth 4 bins（2 分）；(b) 係 DW（P8）。</li></ul></figure></details>
+<p>價錢（已排序，13 個）：3, 4, 5, 16, 17, 19, 29, 30, 31, 38, 40, 41, 103</p>
+<div class="practice"><span class="src">2024 B4(a)(i) · 3 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Equi-width with 4 bins: width W = (103 − 3)/4 = 25.<br>Bin 1 [3, 28): 3, 4, 5, 16, 17, 19 → mean 10.67<br>Bin 2 [28, 53): 29, 30, 31, 38, 40, 41 → mean 34.83<br>Bin 3 [53, 78): empty<br>Bin 4 [78, 103]: 103 → mean 103<br>Smoothed: 10.67 ×6, 34.83 ×6, 103. The outlier 103 stretches the range, leaving one bin empty.</div></div>
+<div class="practice"><span class="src">2024 B4(a)(ii) · 2 marks</span>
+<div class="eng"><b>ANSWER (English)</b>13 values into 4 bins → depth ≈ 3.25, so bins of 3, 3, 3 and 4 values (assumption):<br>Bin 1: 3, 4, 5; Bin 2: 16, 17, 19; Bin 3: 29, 30, 31; Bin 4: 38, 40, 41, 103.<br>(Putting the extra value in the first bin, 4, 3, 3, 3, gives {3, 4, 5, 16}, {17, 19, 29}, {30, 31, 38}, {40, 41, 103} and is also acceptable.)</div></div>
+
+<h3 id="p23">2023 B4(a)(b)（8 分）</h3>
+<details class="shot paper"><summary>📷 2023 期考原題 第 6 頁：2023 B4：Missing values、noise、醫療 DW</summary><figure><img src="img/PP23/p6.jpg" loading="lazy" alt="2023 期考原題 第 6 頁"><ul><li>(a) 用 Fever + Disease 定義嘅 class mean／mode 填 2 格；(b) Age = 105 係 noise，equi-depth 4 bins bin means。</li><li>(c)(d) 醫療 3D data cube 同 roll-up／drill-down（P8）。</li></ul></figure></details>
+<div class="practice"><span class="src">2023 B4(a) · 4 marks</span>
+<div class="k3"><b>🔑</b><ul><li>「class」由 Fever 同 Disease 兩個 attribute 定義。</li><li>9910115（Age missing，Fever No、Disease Yes）→ 同 class：9303034（55）、9910111（46）→ 平均 50.5。</li><li>9576737（Sex missing，Fever Yes、Disease No）→ 同 class：9100123 Male、9576732 Male → mode Male。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Patient 9910115 (Fever = No, Disease = Yes): records of the same class are 9303034 (Age 55) and 9910111 (Age 46), so Age = (55 + 46)/2 = <b>50.5</b>.<br>Patient 9576737 (Fever = Yes, Disease = No): records of the same class are 9100123 (Male) and 9576732 (Male), so Sex = mode = <b>Male</b>.</div></div>
+<div class="practice"><span class="src">2023 B4(b) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Sorted ages: 12, 16, 28, 35, 46, 55, 65, 105. Equi-depth with 4 bins → 2 values per bin:<br>Bin 1: 12, 16 → mean 14; Bin 2: 28, 35 → mean 31.5; Bin 3: 46, 55 → mean 50.5; Bin 4: 65, 105 → mean 85.<br>Smoothed Age values in the original record order (9100123 … 9576000): 85, 50.5, 14, 31.5, 50.5, 14, 85, 31.5.</div>
+<div class="mark"><b>評分重點</b><ul><li>要「list ALL smoothed values」：8 個全部寫。</li><li>Noise 105 被拉低做 85；Bin 4 嘅 65 被拉高——呢個係 bin means 嘅副作用。</li></ul></div></div>
+
+<h3 id="p22">2022 Q3（20 分，概念題）</h3>
+<details class="shot paper"><summary>📷 2022 期考原題 第 5 頁：2022 Q3：1000 隻股 time series</summary><figure><img src="img/PP22/p5.jpg" loading="lazy" alt="2022 期考原題 第 5 頁"><ul><li>Table V：每隻股 20 年每日收市價。</li><li>(a) clustering：normalize？20 年啱唔啱？intra-stock clustering？(b) classification：normalize？class attribute + features？train/test 點分？</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>1000 隻股、20 年、每日收市價：價錢尺度好唔同（Stock_999 約 5，Stock_1000 約 100–500）。</li>
+<li>(a) 係 clustering；(b) 係 classification。每小題都要「Make necessary assumption(s)」。</li></ul></div>
+<div class="practice"><span class="src">2022 Q3(a) · 10 marks</span>
+<div class="eng"><b>ANSWER (English)</b>(i) Yes. Stocks trade at very different price levels (e.g. about 5 for Stock_999 vs over 100 for Stock_1000), so a distance measure would be dominated by high-priced stocks and would group stocks by price level rather than by price movement. Normalize each stock's series separately, e.g. min-max to [0, 1] or z-score per stock, or convert prices into daily returns (percentage change).<br>(ii) Not very reasonable. A 20-year series has about 5000 dimensions, so distances suffer from the curse of dimensionality; stock behaviour changes over time (different market regimes); some stocks may be listed or delisted within the period, giving missing values and series of different lengths. It is better to cluster over shorter windows (e.g. yearly) or on extracted features (trend, volatility, returns).<br>(iii) Yes, meaningful. Intra-stock clustering divides one stock's history into subsequences (e.g. monthly or yearly windows) and clusters them to find recurring patterns or regimes (e.g. seasonal behaviour, bull vs bear periods), provided the subsequences are normalized and of equal length.</div></div>
+<div class="practice"><span class="src">2022 Q3(b) · 10 marks</span>
+<div class="eng"><b>ANSWER (English)</b>(i) It depends on the features. If features are price movements (Up / Down / Level) or returns, no normalization is needed; if raw prices are used, normalize each stock's prices (min-max or z-score) so that models are not dominated by price scale, especially distance-based classifiers such as kNN.<br>(ii) Class attribute: next trading day's movement (Up / Down / Level) of a stock, derived by comparing consecutive closing prices. Features: the movements (or returns) of the previous k trading days (e.g. 2TDB, 1TDB, TD as in Q1), moving averages, volatility, and possibly movements of related stocks or the market index.<br>(iii) Split chronologically: train on earlier years (e.g. 2002–2017) and test on later years (e.g. 2018–2021), never using future data to predict the past (no random shuffling), so that the evaluation reflects real forecasting on unseen data.</div></div>
+
+<h3 id="pfaq">FAQ-Data Preprocessing（官方答案）</h3>
+<details class="shot"><summary>📷 FAQ-Preprocessing 答案 slide 1：FAQ Q1：Binning（官方答案）</summary><figure><img src="img/FDPA/p1.jpg" loading="lazy" alt="FAQ-Preprocessing 答案 slide 1"><ul><li>12 個價錢：equi-depth 3 bins → means 4.76、7.8675、10.83；平均不變。</li><li>Bin boundaries：平均會變。</li><li>Equi-width：W = 8.17/3 = 2.72（bin 3 mean 寫 /4，實際係 /3 = 11.37）。</li></ul></figure></details>
+<details class="shot"><summary>📷 FAQ-Preprocessing 答案 slide 2：FAQ Q1(c) 續、Q2、Q3(a)</summary><figure><img src="img/FDPA/p2.jpg" loading="lazy" alt="FAQ-Preprocessing 答案 slide 2"><ul><li>加入 93.95：W = 30 → bin 1 12 個值、bin 2 空、bin 3 得 93.95。</li><li>Q2：用同一 class（Disease）或其他 attribute 嘅 mean／mode 填 missing（例如 Age 37.7、Sex Female）。</li><li>Q3(a)：兩段 time series 用 min-max normalization。</li></ul></figure></details>
+<details class="shot"><summary>📷 FAQ-Preprocessing 答案 slide 3：FAQ Q3(a) 續、Q3(b)</summary><figure><img src="img/FDPA/p3.jpg" loading="lazy" alt="FAQ-Preprocessing 答案 slide 3"><ul><li>Min-max 結果：0.5, 1, 0.5, 0, 0.5 同 0, 0.5, 1, 0, 0.5；或者除以第一個值。</li><li>Q3(b)：linear interpolation 填 T3：(140 + 130)/2 = 135；用前後各 2 點：535/4 = 133.75（答案紙寫 /2 係筆誤）。</li></ul></figure></details>
+<ul><li><b>Q1(a)</b> equi-depth 3 bins：{3.95, 4.12, 5.13, 5.84}→4.76；{6.63, 7.92, 8.14, 8.78}→7.8675；{9.21, 10.88, 11.11, 12.12}→10.83；smoothing 前後平均一樣。</li>
+<li><b>Q1(b)</b> bin boundaries：3.95, 3.95, 5.84, 5.84 ／ 6.63, 8.78, 8.78, 8.78 ／ 9.21, 12.12, 12.12, 12.12；平均會變。</li>
+<li><b>Q1(c)</b> equi-width：W = 8.17/3 = 2.72；bins {3.95…6.63}、{7.92…9.21}、{10.88, 11.11, 12.12}，means 5.134、8.5125、11.37（答案紙寫 /4，實際係 /3）。加入 93.95 → W = 30，bin 1 有 12 個、bin 2 空、bin 3 得 93.95。</li>
+<li><b>Q2</b> 用同一 class（Disease）嘅 mean／mode 或其他 attribute 填 missing。</li>
+<li><b>Q3</b> 兩段 time series 用 min-max 比較；missing T3 用 linear interpolation（135 或 133.75；答案紙寫 /2，實際係 /4）。</li></ul>
+
+<h3 id="pq">Quiz 3 ＋ Quiz 5 Q1</h3>
+<details class="shot paper"><summary>📷 Quiz 3 第 1 頁：Quiz 3 Q1：Redundant vs irrelevant</summary><figure><img src="img/Q3/p1.jpg" loading="lazy" alt="Quiz 3 第 1 頁"><ul><li>答 A、B、D：redundant ＝ 同其他 features 重複；irrelevant ＝ 對 target 冇資訊；一個 feature 可以 redundant 但 relevant。</li><li>C 定義掉轉、E 話兩者一樣都錯。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Quiz 3 第 2 頁：Quiz 3 Q2：ARM 填 missing data</summary><figure><img src="img/Q3/p2.jpg" loading="lazy" alt="Quiz 3 第 2 頁"><ul><li>答 A、C、E：missing 影響 support；低 confidence rules 引入錯誤；罕見值入唔到 frequent itemsets。</li><li>B 錯（未必填得晒）；D 錯（降 min_sup 會多咗 rules）。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Quiz 3 第 3 頁：Quiz 3 Q3：Equal-width vs equal-depth</summary><figure><img src="img/Q3/p3.jpg" loading="lazy" alt="Quiz 3 第 3 頁"><ul><li>答 A、E：equal-width 對 outlier 敏感；equal-depth 可能將相同值分去唔同 bins。</li><li>B 係 equal-width 嘅描述；C、D 方向錯。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Quiz 5 第 1 頁：Quiz 5 Q1：Smoothing</summary><figure><img src="img/Q5/p1.jpg" loading="lazy" alt="Quiz 5 第 1 頁"><ul><li>答 1、3、4：bin 大 smoothing 強；regression 同 clustering 都可以 smooth。</li><li>2 錯（equal-width 更敏感）；5 錯（boundaries 換 min／max，唔係 median）。</li></ul></figure></details>
+<ul><li>Quiz 3 Q1 答 <b>A, B, D</b>（redundant vs irrelevant）；Q2 答 <b>A, C, E</b>（ARM 填 missing）；Q3 答 <b>A, E</b>（equal-width 對 outlier 敏感；equal-depth 可能將相同值分開）。</li>
+<li>Quiz 5 Q1 答 <b>1, 3, 4</b>：bin 大 → smoothing 強；regression smoothing；clustering smoothing。2 錯（equal-width 更敏感）、5 錯（boundaries 唔係 median）。</li></ul>
+
+<h2 id="drill">五、Drill：預測／變體題</h2>
+<div class="practice"><span class="src">Drill D1 · 三種 normalization</span>
+<p>Income：200, 300, 400, 600, 1000。分別做 min-max（[0, 1]）、z-score（population SD）、decimal scaling。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<ul><li>Min-max：0, 0.125, 0.25, 0.5, 1。</li>
+<li>z-score：mean = 500、SD = 282.84 → −1.061, −0.707, −0.354, 0.354, 1.768。</li>
+<li>Decimal scaling：max |v| = 1000 → j = 3（1000/10³ = 1 ≤ 1）→ 0.2, 0.3, 0.4, 0.6, 1.0。</li></ul>
+<div class="warn"><b>留意</b>公式要求 max|v'| ≤ 1 嘅<b>最細</b> j：1000/10³ = 1 ≤ 1，所以 j = 3。（好多人以為一定要 &lt; 1。）</div></div></details></div>
+
+<div class="practice"><span class="src">Drill D2 · Smoothing by boundaries</span>
+<p>Bin：10, 12, 17, 19, 30。用 bin boundaries smooth。</p>
+<details class="ans"><summary>睇答案</summary><div><p>Min 10、max 30：10 → 10；12 → 10（差 2 vs 18）；17 → 10（差 7 vs 13）；19 → 10（差 9 vs 11）；30 → 30。結果 10, 10, 10, 10, 30。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D3 · Class-conditional mode</span>
+<div class="tw"><table><tr><th>ID</th><th>Gender</th><th>Plan</th><th>Churn</th></tr>
+<tr><td>1</td><td>F</td><td>Basic</td><td>Yes</td></tr><tr><td>2</td><td>M</td><td>Premium</td><td>No</td></tr><tr><td>3</td><td>F</td><td>Basic</td><td>Yes</td></tr>
+<tr><td>4</td><td>M</td><td>Basic</td><td>No</td></tr><tr><td>5</td><td>F</td><td>---</td><td>Yes</td></tr><tr><td>6</td><td>M</td><td>Premium</td><td>No</td></tr></table></div>
+<p>用 class-conditional mode 填 ID 5 嘅 Plan；再用整體 mode 填一次。</p>
+<details class="ans"><summary>睇答案</summary><div><p>Churn = Yes 嘅 records：1、3 → Basic, Basic → <b>Basic</b>。整體 mode：Basic 3、Premium 2 → 都係 Basic。（如果整體 Premium 多過 Basic，兩個方法就會唔同——class-conditional 較聰明。）</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D4 · Equi-width 加 outlier（FAQ Q1c 風格）</span>
+<p>Data：2, 3, 5, 7, 8, 9, 11, 50。Equi-width 3 bins。</p>
+<details class="ans"><summary>睇答案</summary><div><p>W = (50 − 2)/3 = 16：[2, 18)：2, 3, 5, 7, 8, 9, 11；[18, 34)：空；[34, 50]：50。Outlier 令兩個 bin 冇用 → 應該先處理 outlier 或改用 equi-depth。</p></div></details></div>
+
+<h2 id="fill">六、填充／互動表</h2>
+<div class="practice fill"><span class="src">填充 F1 · 2023 B4(b) smoothed Age（按原本次序）</span>
+<div class="tw"><table><tr><th>Patient</th><th>Age</th><th>Smoothed</th><th>Patient</th><th>Age</th><th>Smoothed</th></tr>
+<tr><td>9100123</td><td>65</td><td><input class="blank" data-ans="85"></td><td>9910111</td><td>46</td><td><input class="blank" data-ans="50.5"></td></tr>
+<tr><td>9303034</td><td>55</td><td><input class="blank" data-ans="50.5"></td><td>9576732</td><td>16</td><td><input class="blank" data-ans="14"></td></tr>
+<tr><td>9210126</td><td>12</td><td><input class="blank" data-ans="14"></td><td>9910000</td><td>105</td><td><input class="blank" data-ans="85"></td></tr>
+<tr><td>9142020</td><td>35</td><td><input class="blank" data-ans="31.5"></td><td>9576000</td><td>28</td><td><input class="blank" data-ans="31.5"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F2 · 2025 GPS min-max（3 個小數位）</span>
+<div class="tw"><table><tr><th>Time</th><th>lat'</th><th>lon'</th></tr>
+<tr><td>T1 (38.5, 120)</td><td><input class="blank" data-ans="0.278"></td><td><input class="blank" data-ans="0.833"></td></tr>
+<tr><td>T2 (37, 122)</td><td><input class="blank" data-ans="0.111"></td><td><input class="blank" data-ans="1§1.000"></td></tr>
+<tr><td>T3 (36, 120)</td><td><input class="blank" data-ans="0§0.000"></td><td><input class="blank" data-ans="0.833"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<h2 id="mcq">七、T/F + MC</h2>
+<div class="mcq" data-set="A"><script type="application/json">[
+{"t":"Quiz 3 Q1","s":"<p>Which statements correctly distinguish redundant features from irrelevant features?</p>","o":["A redundant feature duplicates information in other features; an irrelevant feature carries little or no information about the target.","A feature can be redundant without being irrelevant.","Redundancy is defined relative to the target; irrelevance relative to other features.","Removing an irrelevant feature typically does not hurt performance, while removing a redundant one may or may not.","Redundant and irrelevant features are the same concept."],"a":[0,1,3],"why":"Quiz 3 官方答案 A, B, D。","ox":["核心定義。","例如攝氏同華氏溫度。","掉轉咗。","正確。","唔同概念。"],"kw":"redundant ↔ other features；irrelevant ↔ target","trap":"C 嘅定義掉轉。","long":"Feature selection 題：刪 irrelevant 同 redundant features 減 dimensionality。"},
+{"t":"Quiz 3 Q3","s":"<p>Which statements about equal-width vs equal-depth binning are true?</p>","o":["Equal-width bins are highly sensitive to extreme outliers.","Equal-depth binning puts a different number of points in each bucket depending on density.","Equal-depth binning preserves the original shape of skewed distributions.","Equal-width is preferred for heavily skewed data.","Equal-depth binning can split identical values into different bins."],"a":[0,4],"why":"Quiz 3 官方答案 A, E。","ox":["Outlier 撐大範圍。","呢個係 equal-width。","Equal-depth 會壓平做 uniform。","掉轉。","相同值可能跨越切點。"],"kw":"width vs frequency","trap":"B／D 掉轉。","long":"2024 B4(a)：equal-width 有空 bin，正正因為 outlier 103。"},
+{"t":"Quiz 5 Q1","s":"<p>Which statements about smoothing are true?</p>","o":["Larger bins increase the smoothing effect.","Equal-width binning is less sensitive to outliers than equal-depth.","Regression smooths data by fitting values to a function.","Clustering smooths data by replacing points with their nearest cluster centroid.","Smoothing by bin boundaries replaces values with the bin median."],"a":[0,2,3],"why":"Quiz 5 官方答案 1, 3, 4。","ox":["但太大會抹走真 pattern。","相反。","DP slide 12。","DP slide 11。","係最近嘅 min／max。"],"kw":"binning／regression／clustering smoothing","trap":"E 寫 median。","long":"答 data cleaning tasks（2022 Q5a）可以列呢幾種 smoothing。"},
+{"t":"Binning","s":"<p>Smoothing by bin means: is the overall average the same before and after?</p>","o":["Yes","No"],"a":0,"why":"每個 bin 嘅總和不變。","ox":["正確（FAQ Q1a）。","Bin boundaries 先會變。"],"kw":"means preserve total","trap":"同 boundaries 撈亂。","long":"FAQ Q1b：boundaries 嘅平均會變。"},
+{"t":"Equi-width","s":"<p>Data range 3 to 103 with 4 equal-width bins. The bin width is …</p>","o":["25","25.75","33.3","100"],"a":0,"why":"(103 − 3)/4 = 25。","ox":["正確。","錯。","3 bins 先係。","係 range。"],"kw":"W = (B − A)/N","trap":"除錯 bin 數。","long":"寫出 4 個區間 [3,28)、[28,53)、[53,78)、[78,103]。"},
+{"t":"Min-max","s":"<p>v = 38.5, min = 36, max = 45, new range [0, 1]. v' = …</p>","o":["0.278","0.856","0.385","2.5"],"a":0,"why":"(38.5 − 36)/9 = 0.278。","ox":["正確。","除錯。","錯。","未除 range。"],"kw":"(v − min)/(max − min)","trap":"除 max。","long":"2025 B4(a)(ii)。"},
+{"t":"Decimal","s":"<p>Max |v| = 986. Decimal scaling uses j = …</p>","o":["1","2","3","4"],"a":2,"why":"986/10³ = 0.986 ≤ 1；j = 2 得 9.86。","ox":["98.6。","9.86。","正確。","都 ≤ 1，但唔係最細。"],"kw":"smallest j with max|v'| ≤ 1","trap":"揀 4。","long":"寫：j is the smallest integer such that max|v'| ≤ 1。"},
+{"t":"Missing","s":"<p>Which method is called 'smarter' on the slides for filling a missing numeric value?</p>","o":["Global constant 'unknown'","Attribute mean of all samples","Attribute mean of samples belonging to the same class","Ignoring the tuple"],"a":2,"why":"L5 slide 15。","ox":["會被當新 class。","忽略 class。","正確。","浪費 data。"],"kw":"class-conditional mean","trap":"—","long":"2023 B4(a)：class 由 Fever 同 Disease 定義。"},
+{"t":"Quiz 3 Q2","s":"<p>Which are valid limitations of using association rules to impute missing data?</p>","o":["Missing values affect support counting.","It always fills every missing entry.","Low-confidence rules inject inaccurate guesses.","Lowering min_sup decreases the number of rules.","Rare values never become frequent, so no rule can impute them."],"a":[0,2,4],"why":"Quiz 3 官方答案 A, C, E。","ox":["正確。","對唔上 antecedent 就填唔到。","正確。","掉轉：rules 會多咗。","正確。"],"kw":"support、confidence、rare values","trap":"D 方向。","long":"Aggarwal 例子：Assistant → SL-3（conf 100%）。"},
+{"t":"Encoding","s":"<p>Which encoding wrongly implies an order between categories (but is fine for tree-based methods)?</p>","o":["Labeled encoding","One-hot encoding","Frequency encoding"],"a":0,"why":"L5 slide 11。","ox":["正確。","每類一欄 0/1，冇次序。","按頻率，唔係人為次序。"],"kw":"label vs one-hot","trap":"—","long":"Feature encoding：turn categorical into numeric。"},
+{"t":"Reduction","s":"<p>PCA is an example of …</p>","o":["feature selection","feature extraction","numerosity reduction","sampling"],"a":1,"why":"投影去新 k 維。","ox":["Selection 係揀原本 features。","正確。","唔係。","唔係。"],"kw":"projection to k &lt; d","trap":"同 selection 撈亂。","long":"PCA：第一條線 variance 最大，第二條垂直……"},
+{"t":"Sampling","s":"<p>Which sampling method approximates the percentage of each class in the database?</p>","o":["Simple random sampling","Stratified sampling","Cluster representation","Histogram"],"a":1,"why":"DP slide 32。","ox":["Skew data 表現差。","正確。","唔係 sampling。","Numerosity reduction。"],"kw":"stratified","trap":"—","long":"用喺 skewed data。"},
+{"t":"T/F","s":"<p>Some classification algorithms (e.g. decision tree, Naive Bayes, association rules) require or perform better with categorical data, which is one reason for discretization.</p>","o":["True","False"],"a":0,"why":"L5 slide 20。","ox":["正確。","錯。"],"kw":"why discretize","trap":"—","long":"P3：ID3 要 categorical attributes。"},
+{"t":"Integration","s":"<p>Redundant attributes from different databases can often be detected by …</p>","o":["correlation analysis","binning","one-hot encoding","stratified sampling"],"a":0,"why":"DP slide 15。","ox":["正確。","—","—","—"],"kw":"correlation","trap":"—","long":"Integration 問題：schema、entity identification、value conflicts、redundancy。"}
+]</script></div>
+
+<h2 id="short">八、短答題</h2>
+<div class="practice"><span class="src">短答 S1</span>
+<p class="q">Why is data preprocessing needed? List the major tasks.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Real-world data are dirty: incomplete (missing attribute values), noisy (errors, outliers) and inconsistent (discrepancies in codes or names). Without quality data there are no quality mining results, and a data warehouse needs consistent integration of quality data. Major tasks: data cleaning (fill missing values, smooth noise, remove outliers, resolve inconsistencies), data integration (combine multiple sources), data transformation (normalization, aggregation), and data reduction including discretization (smaller representation giving similar results).</div></div></details></div>
+<div class="practice"><span class="src">短答 S2</span>
+<p class="q">Compare equal-width and equal-depth binning.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Equal-width divides the range into N intervals of the same size W = (max − min)/N; it is simple and fast but sensitive to outliers and skewed data (outliers stretch the range and may leave bins empty). Equal-depth divides the data into N intervals containing roughly the same number of values; it scales data well and handles skew, but identical values may be split across bins and categorical attributes are tricky.</div></div></details></div>
+<div class="practice"><span class="src">短答 S3</span>
+<p class="q">List the ways of handling missing values.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Ignore the tuple (usually when the class label is missing); fill it in manually; use a global constant such as "unknown"; use the attribute mean (or mode); use the attribute mean/mode of samples belonging to the same class; or use the most probable value inferred by a Bayesian formula, a decision tree or association rules.</div></div></details></div>
+<div class="practice"><span class="src">短答 S4</span>
+<p class="q">What is feature engineering and why is it important?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Feature engineering is the process of selecting and extracting useful, predictive signals from raw data (encoding, imputation, transformation, discretization, datetime/GIS/text/image/time-series features, combining variables). It prepares input compatible with the learning algorithm and improves model performance; the features used are the most important factor in whether a project succeeds, and feature engineering is domain-specific and harder than choosing a learner.</div></div></details></div>
+
+<h2 id="faq">九、常見疑問</h2>
+<dl class="faq">
+<dt>Q1. 題目冇講 equi-width 定 equi-depth 點算？</dt><dd>DP slide 9 講 binning 係「first sort data and partition into (equi-depth) bins」，所以預設 equi-depth；寫清楚 assumption。</dd>
+<dt>Q2. 除唔盡（13 個值分 4 bins）點分？</dt><dd>任何合理分法都得（3, 3, 3, 4 或 4, 3, 3, 3），寫明 assumption。</dd>
+<dt>Q3. Equi-width 邊界值屬邊個 bin？</dt><dd>L5 slide 23 用 [a, b)（左閉右開，最後一個包 max）；FAQ 用 (a, b]。揀一個講清楚。</dd>
+<dt>Q4. Bin boundaries 打和（剛好喺中間）點算？</dt><dd>任揀一邊（通常揀 lower boundary），寫明就得。</dd>
+<dt>Q5. z-score 用 n 定 n − 1？</dt><dd>Slides 冇講明；考試寫清楚用邊個。同 regression tree 一致用 population SD（除 n）最穩陣。</dd>
+<dt>Q6. Smoothing 同 normalization 有咩分別？</dt><dd>Smoothing 去 noise（數值會改變、平滑化）；normalization 改尺度（相對大小同次序不變）。兩樣都屬 data transformation。</dd>
+</dl>

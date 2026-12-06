@@ -1,0 +1,239 @@
+L5|2|Feature Engineering（Pedro Domingos）
+引言：ML 項目成敗最重要嘅因素係用咩 features。
+帶出成堂嘅主題：feature 比 algorithm 更關鍵。
+L5|3|What is feature engineering about?
+ML／DM 用 features 做 input 產生 output。
+FE 目標：準備合 algorithm 要求嘅 input；提升 model 表現。
+流程圖：data warehouse → FE（preprocess、揀 relevant features、造 synthetic features、丟壞 features 同 outliers）→ normalized data → model；Forbes 調查：80% 時間做 data preparation。
+L5|4|Science or Art?（1）
+FE ＝ 由 data 揀同抽取有用嘅 predictive signals。
+左圖：redundant feature（y 同 x 提供一樣資訊）；右圖：irrelevant feature（y 分唔到 clusters）。
+L5|5|Science or Art?（2）
+Cybersecurity 例子：fraud count 時間線（左）睇唔出 pattern。
+拆成 weekday vs weekend（右）→ weekend 明顯多 → day-of-week feature 好有用。
+L5|6|Why do we need to engineer features?
+有啲 library（scikit-learn）唔支援 missing values 或 strings；有啲 model 對 feature 大細／outliers 敏感。
+有啲變數原始格式冇資訊（dates）；pre-processing 可以提升表現。
+變數組合（sum、mean）往往更有預測力；transaction data 可以 aggregate 成 static view。
+L5|7|More reasons behind
+最重要係 features：好多獨立而同 class 相關嘅 features 就易學。
+FE 難過 learner，因為 domain-specific；自動產生大量候選 features 再按 information gain 揀。
+太多 features 一齊試會太慢或者 overfitting（「Experience it in your competition」）。
+L5|8|Final comments about FE
+More data beats a cleverer algorithm；ML 第 3 個限制資源係 training data → Data is the King!
+先試簡單 algorithm／model，複雜嘅要更多 tuning。
+L5|9|What exactly do I need to do (FE)?
+10 項：encoding、missing data imputation、numerical transformation、discretization、datetime、coordinates（GIS）、text、image、time series、組合新變數。
+House price 比賽只需要其中一部分。
+L5|10|Feature Encoding Methods
+將 categorical features 變 numeric，提供更細緻資訊、捕捉非線性關係。
+大部分 ML 工具（XGBoost、gbm、glmnet、libsvm…）只接受數字。
+方法：labeled、one-hot、frequency encoding。
+L5|11|Labeled Encoding
+類別當做有序整數（A→0、B→1、C→2）——通常係錯嘅假設。
+scikit-learn LabelEncoder；tree-based 方法用就 OK。
+L5|12|One-hot Encoding
+每個類別一欄 binary 0／1（DictVectorizer、OneHotEncoder）。
+例子：City 欄（Roma／Madrid／Istanbul）展開成 Istanbul、Madrid 等 flag 欄。
+L5|13|Frequency Encoding
+按類別出現比例編碼到 0–1：A 4/9 = 0.44、B 3/9 = 0.33、C 2/9 = 0.22。
+右表：每個 A 都變 0.44，如此類推。
+L5|14|Missing Data Imputation
+Missing values 好常見，例如 sales data 冇客人收入。
+原因：儀器故障、同其他 data 不一致被刪、誤解冇輸入、輸入時唔覺得重要、冇記錄歷史變更。
+Missing data 可能要推斷，但點推？
+L5|15|How to Handle Missing Data?
+Ignore tuple（class label 漏先做）；人手填（費時）；global constant（unknown 會變新 class）。
+Attribute mean；同一 class 嘅 attribute mean（smarter）。
+藍字：most probable value——inference-based，例如 Bayesian formula、decision tree、association-based。
+L5|16|Guessing the missing data（Aggarwal et al., KDD2006）（1）
+10 個人嘅 Title、Gender、M.Status、Education、Salary Level。
+Catherine 想隱藏 salary、Franky 隱藏 education、Grace 隱藏 marriage status、Ivan、Jenny 隱藏 gender → 下表綠格係 missing。
+L5|17|Guessing the missing data（2）
+用 association analysis：R1 Assistant → SL-3（100%）；R2 Manager ∧ SL-5 → University（66.7%）；R3 Manager ∧ Female → Married（66.7%）。
+推斷：Catherine SL-3、Franky university、Grace married。
+示範 ARM 可以用嚟填 missing（Quiz 3 Q2）。
+L5|18|(Numeric) Data Transformation
+Smoothing（去 noise）、aggregation（summarization、data cube）、generalization（concept hierarchy climbing）。
+Normalization（min-max、z-score、decimal scaling）。
+Attribute／feature construction：由現有 attributes 造新嘅。
+L5|19|Normalization 公式
+Min-max：v' = (v − min)/(max − min) × (new_max − new_min) + new_min。
+z-score：v' = (v − mean)/std_dev。
+Decimal scaling：v' = v/10^j，j 係令 max|v'| ≤ 1 嘅最細整數。
+L5|20|Discretization: From Continuous to Discrete
+定義：將連續 attribute 變成有限個區間／類別。
+點解：Naive Bayes、decision tree、association rules 需要或者做得好啲；減 noise、易解釋；壓縮 data。
+Trade-off：bin 太少失細節、太多冇意義；方法分 unsupervised、supervised、advanced。
+L5|21|Unsupervised Discretization Methods
+Equal-width：簡單快，但對 outliers 同 skew 敏感。
+Equal-frequency（quantile）：處理 skew 好，但相似值可能被分開。
+K-means discretization：貼合分佈，但要揀 k、邊界可能唔穩定。
+L5|22|Binning: Simple discretization methods
+Equal-width：N 個一樣闊嘅區間，W = (B − A)/N；最直接，但 outliers 主導、skew 處理差。
+Equal-depth：每個區間樣本數差唔多；scaling 好，但 categorical attributes 難處理。
+L5|23|Binning Methods（例子）
+Price：4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34。
+Equi-width W = (34 − 4)/3 = 10：[4,14) 4, 8, 9；[14,24) 15, 21, 21；[24,34] 24…34。
+Equi-depth size 4：{4, 8, 9, 15}、{21, 21, 24, 25}、{26, 28, 29, 34}。
+L5|24|Engineering of datetime variables
+Raw timestamp 唔好直接用，要拆。
+Calendar（year、month、day-of-week、quarter、is_weekend、is_holiday）、time-of-day、cyclical sin/cos（23:00 ≈ 00:00）。
+Elapsed time（account age、days since last purchase）、lag features（t−1、t−7）。
+L5|25|Engineering of coordinates — GIS data
+Coordinate systems、geodetic datums（WGS 84、NAD 83）。
+Geographic（lat／lon，三維橢球面）vs projected（平面 X／Y）。
+坐標轉換、map projection、distortion management——2025 B4(a)(iii) 嘅理據。
+L5|26|Feature Extraction from Different Data Types
+Text：Bag-of-Words、TF-IDF、Word2Vec、BERT／GPT。
+Image：SIFT、HOG、CNN。Time series：mean、variance、trend、Fourier／wavelet、LSTM／Transformer。
+L5|27|Take-home Messages
+FE 同 data preprocessing 有關（DW 部分再講）。
+仲有好多方法（text、image、time series feature extraction）視乎應用。
+FE 對 data mining 項目成功好關鍵（Pedro Domingos）。
+DP|2|Why preprocess the data?
+KDD process 圖：databases → cleaning & integration → data warehouse → selection & transformation → data mining → pattern evaluation。
+真實 data dirty：incomplete、noisy、inconsistent。
+No quality data, no quality mining results；data warehouse 需要一致整合嘅 quality data。
+DP|3|Multi-Dimensional Measure of Data Quality
+Accuracy、completeness、consistency、timeliness。
+Believability、value added、interpretability、accessibility。
+DP|4|Major Tasks in Data Preprocessing
+Cleaning：填 missing、smooth noise、搵／刪 outliers、解決 inconsistency。
+Integration：合併多個 DB、cube、files；transformation：normalization、aggregation。
+Reduction：減量但結果相同；discretization 係 reduction 嘅一部分，對數值 data 特別重要。
+DP|5|Forms of data preprocessing（圖）
+四步圖解：cleaning（修正錯誤、填 missing、去重）、integration（CRM + sales files 合併）。
+Transformation（decimal scaling 例子 −2, 32, 100 … → −0.02, 0.32, 1.00）；reduction（2000 × 126 → 500 × 40）。
+註：只係示意，唔一定順序做。
+DP|7|Data Cleaning
+填 missing values（feature engineering 講過）。
+搵 outliers（anomaly detection）同 smooth noisy data（noise filtering）。
+改正 inconsistent data。
+DP|8|Data Smoothing: A Representative Data Cleaning Task
+Noise ＝ 量度變數嘅隨機誤差或 variance。
+原因：儀器、輸入、傳送、技術限制、命名唔一致。
+其他問題：duplicate records、incomplete data、inconsistent data（2022 Q5a cleaning tasks 可以抄）。
+DP|9|How to Smooth Noisy Data?
+Binning：先排序分 equi-depth bins，再 by bin means、median、boundaries smooth。
+Clustering：搵同刪 outliers；combined computer and human inspection。
+Regression：fit 落 regression function。
+DP|10|Smoothing by Binning（例子）
+4, 8, 9, 15, 21, 21, 24, 25, 26, 28, 29, 34 分 3 個 equi-depth bins。
+By bin means：9, 9, 9, 9／23 ×4／29 ×4。
+By bin boundaries：4, 4, 4, 15／21, 21, 25, 25／26, 26, 26, 34；原本 data 會被 smoothed data 取代。
+DP|11|Smoothing by Cluster Analysis
+Cluster A、B、C 同幾個 outliers。
+Data（包括 outliers）會被換做最近嘅 cluster center（+ 號）。
+DP|12|Smoothing by Regression
+直線 y = x + 1；Y1 被換做直線上嘅 Y1'（垂直投影）。
+即係用 fitted function 嘅值代替原本有 noise 嘅值（Quiz 5 Q1 option 3）。
+DP|14|Data Integration
+將多個 source 合成 coherent store；schema integration（metadata）。
+Entity identification problem：A.cust-id ≡ B.cust-#。
+Data value conflicts：同一 entity 唔同 source 數值唔同（metric vs British units）。
+DP|15|Handling Redundant Data in Data Integration
+同一 attribute 喺唔同 DB 有唔同名；derived attribute（annual revenue）。
+用 correlation analysis 搵 redundancy。
+小心整合可以減 redundancy、inconsistency，提升 mining 速度同質素；data warehouse 提供工具。
+DP|16|Data Transformation
+Smoothing、aggregation（summarization、data cube）、generalization（concept hierarchy climbing）。
+Normalization：min-max、z-score、decimal scaling。
+Attribute／feature construction。
+DP|17|Data Transformation: Normalization
+同 L5 slide 19 一樣三條公式。
+Min-max 可以指定新範圍（new_min、new_max）；z-score 用 mean 同 std_dev；decimal scaling 用 10^j。
+DP|19|Data Reduction Strategies
+DW 可能有 terabytes，完整 data 分析太慢。
+Reduction：體積細好多但分析結果（差唔多）一樣。
+策略：dimensionality reduction、numerosity reduction、discretization and concept hierarchy generation。
+DP|20|Dimensionality Reduction
+Feature selection：揀最少 features，令 class 分佈接近用晒 features 嘅分佈；減 patterns、易明。
+Feature extraction／transformation：將現有 features 組合成較少新 features（linear projection 或 nonlinear）。
+DP|21|Feature Selection vs Extraction
+Selection：揀 k &lt; d 個重要 features，忽略其餘（subset selection）。
+Extraction：將 d 維投影去 k &lt; d 個新維度（PCA、LDA、FA）。
+DP|22|Feature Selection: Subset Selection
+d 個 features 有 2^d 個 subsets。
+Forward search：由空集開始，每步加最好嘅 feature（greedy hill climbing）；backward：由全部開始逐個刪。
+Floating search：加 k 個、刪 l 個。
+DP|23|Linear dimensionality reduction（1）
+將 n 維 data 線性投影去 k 維（k &lt;&lt; n），例如 10⁴ 維文字 → 3 維、MNIST 784 維 → 2 維。
+有無限多個 k 維子空間，揀邊個？
+DP|24|Linear dimensionality reduction（2）
+視乎任務：classification 最大化 class 分離（LDA，supervised 都得）。
+Regression 最大化同 response 嘅 correlation（PLS）；unsupervised 保留最多 variance（PCA）。
+DP|25|PCA: Conceptual algorithm（1）
+搵一條線，令 data 投影上去 variance 最大（紅線）。
+灰色線係其他候選方向，投影 variance 較細。
+DP|26|PCA: Conceptual algorithm（2）
+搵第二條同第一條垂直、投影 variance 最大嘅線。
+兩條線互相 orthogonal，所以新 features 之間冇重複資訊。
+DP|27|PCA: Conceptual algorithm（3）
+重複直到有 k 條互相垂直嘅線。
+每點投影喺呢啲線上嘅位置 ＝ k 維新坐標。
+DP|28|Decision Tree Induction for Dimensionality Reduction
+起始 attributes {A1 … A6}；樹只用咗 A4、A1、A6。
+Reduced attribute set {A1, A4, A6} → 省 50%。
+DP|29|Numerosity Reduction
+用另一種較細嘅 data 表示法。
+Parametric：假設 model（例如 linear regression Y = α + βX），只存參數。
+Non-parametric：histograms、clustering、sampling。
+DP|30|Histograms
+將 data 分 buckets，每個 bucket 只存平均（或總和）。
+一維可以用 dynamic programming 最優地建；同 quantization 問題有關。
+DP|31|Data Reduction By Clustering
+分 clusters，只存 cluster representation。
+Data 有明顯 clusters 先有效，「smeared」就唔得；可以 hierarchical、存喺多維 index tree。
+DP|32|Data Reduction by Sampling
+Mining 可以喺 sub-linear 時間跑；揀 representative subset。
+Simple random sampling 喺 skew data 可能好差 → stratified sampling（按每類比例抽）。
+DP|33|Sampling（圖）
+Raw data 三團；cluster／stratified sample 每團都有代表。
+Random sample（極端情況）可能完全漏咗綠色嗰團。
+DP|35|Discretization
+三類 attributes：nominal／categorical（無序，例如顏色）、ordinal（有序，例如 5 分制）、continuous（實數）。
+Discretization 將連續範圍分區間（例如 binning）。
+原因：有啲 classification 只收 categorical；減 data size；準備進一步分析。
+DP|36|Discretization and Concept Hierarchy
+Discretization：分區間，用區間 label 取代實際值。
+Concept hierarchy：用高層概念取代低層（age → young／middle-aged／senior）。
+例子：building ⇒ street ⇒ district ⇒ city ⇒ country；用喺 generalized ARM。
+DP|37|Summary
+Data preparation 對 warehousing 同 mining 都係大問題。
+包括 cleaning、integration、reduction、feature selection、discretization；仍然係研究熱點（privacy preserving）。
+FDPA|1|FAQ Q1：Binning（官方答案）
+12 個價錢：equi-depth 3 bins → means 4.76、7.8675、10.83；平均不變。
+Bin boundaries：平均會變。
+Equi-width：W = 8.17/3 = 2.72（bin 3 mean 寫 /4，實際係 /3 = 11.37）。
+FDPA|2|FAQ Q1(c) 續、Q2、Q3(a)
+加入 93.95：W = 30 → bin 1 12 個值、bin 2 空、bin 3 得 93.95。
+Q2：用同一 class（Disease）或其他 attribute 嘅 mean／mode 填 missing（例如 Age 37.7、Sex Female）。
+Q3(a)：兩段 time series 用 min-max normalization。
+FDPA|3|FAQ Q3(a) 續、Q3(b)
+Min-max 結果：0.5, 1, 0.5, 0, 0.5 同 0, 0.5, 1, 0, 0.5；或者除以第一個值。
+Q3(b)：linear interpolation 填 T3：(140 + 130)/2 = 135；用前後各 2 點：535/4 = 133.75（答案紙寫 /2 係筆誤）。
+Q3|1|Quiz 3 Q1：Redundant vs irrelevant
+答 A、B、D：redundant ＝ 同其他 features 重複；irrelevant ＝ 對 target 冇資訊；一個 feature 可以 redundant 但 relevant。
+C 定義掉轉、E 話兩者一樣都錯。
+Q3|2|Quiz 3 Q2：ARM 填 missing data
+答 A、C、E：missing 影響 support；低 confidence rules 引入錯誤；罕見值入唔到 frequent itemsets。
+B 錯（未必填得晒）；D 錯（降 min_sup 會多咗 rules）。
+Q3|3|Quiz 3 Q3：Equal-width vs equal-depth
+答 A、E：equal-width 對 outlier 敏感；equal-depth 可能將相同值分去唔同 bins。
+B 係 equal-width 嘅描述；C、D 方向錯。
+Q5|1|Quiz 5 Q1：Smoothing
+答 1、3、4：bin 大 smoothing 強；regression 同 clustering 都可以 smooth。
+2 錯（equal-width 更敏感）；5 錯（boundaries 換 min／max，唔係 median）。
+PP25|5|2025 B4：GPS smoothing + taxi DW
+(a)(i) 3 bins smoothing by bin means；(ii) min-max；(iii) 合唔合理。
+(b) taxi fleet 嘅 star schema 同 OLAP（見 P8）。
+PP24|5|2024 B4(a)：網店價錢 binning
+13 個排好序嘅價錢，有個 outlier 103。
+(i) equi-width 4 bins + smoothing by bin means（3 分）；(ii) equi-depth 4 bins（2 分）；(b) 係 DW（P8）。
+PP23|6|2023 B4：Missing values、noise、醫療 DW
+(a) 用 Fever + Disease 定義嘅 class mean／mode 填 2 格；(b) Age = 105 係 noise，equi-depth 4 bins bin means。
+(c)(d) 醫療 3D data cube 同 roll-up／drill-down（P8）。
+PP22|5|2022 Q3：1000 隻股 time series
+Table V：每隻股 20 年每日收市價。
+(a) clustering：normalize？20 年啱唔啱？intra-stock clustering？(b) classification：normalize？class attribute + features？train/test 點分？

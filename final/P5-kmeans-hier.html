@@ -1,0 +1,700 @@
+<!DOCTYPE html><html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>P5 · k-means 同 Hierarchical clustering（L6 Clustering I）</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"><style>
+:root{color-scheme:light;--bg:#F2F4F7;--card:#FFFFFF;--ink:#15202B;--mut:#566273;--line:#D2D9E1;--acc:#BF4A14;--acc2:#0B7472;--soft:#D9EFEE;--ok:#17733A;--okbg:#DCF1E3;--bad:#B42318;--badbg:#FADFDB;--code:#E9EDF2;--warn:#8F6200;--warnbg:#F6EBCB;--blue:#3D4BAA;--bluebg:#E2E6F8;--accbg:#FAE6DA}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif}
+nav.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+nav.top::-webkit-scrollbar{display:none}
+nav.top a{flex:none;text-decoration:none;color:var(--mut);font-size:14px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+nav.top a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:860px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:26px;line-height:1.3;margin:12px 0 4px}h2{font-size:21px;margin:40px 0 10px;padding-top:8px;border-top:2px solid var(--ink)}
+h3{font-size:17px;margin:26px 0 8px}h4{font-size:15px;margin:18px 0 6px;color:var(--acc2)}
+.sub{color:var(--mut);margin:0 0 16px}
+p,li,td,th{overflow-wrap:anywhere}
+a{color:var(--acc2)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+pre code{background:none;padding:0;font-size:inherit}
+.tw{overflow-x:auto;margin:10px 0;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600}
+td.c,th.c{text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.toc{columns:2;column-gap:20px;font-size:14.5px;padding-left:18px}@media(max-width:560px){.toc{columns:1}}
+.tag{display:inline-block;white-space:nowrap;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);margin-right:4px;vertical-align:middle}
+.t-must{background:var(--badbg);color:var(--bad);border-color:transparent}.t-likely{background:var(--warnbg);color:var(--warn);border-color:transparent}.t-know{background:var(--okbg);color:var(--ok);border-color:transparent}
+.tip,.warn,.memo{padding:10px 14px;margin:12px 0;border-left:4px solid}
+.tip{background:var(--soft);border-color:var(--acc2)}.warn{background:var(--warnbg);border-color:var(--warn)}.memo{background:var(--okbg);border-color:var(--ok)}
+.tip>b:first-child,.warn>b:first-child,.memo>b:first-child{display:block;margin-bottom:2px}
+.tip ul,.warn ul,.memo ul{margin:4px 0;padding-left:20px}
+.key{background:var(--accbg);border-left:4px solid var(--acc);padding:12px 16px;margin:14px 0}
+.key>b:first-child{display:block;color:var(--acc);margin-bottom:4px}
+.key ul{margin:4px 0;padding-left:20px}
+details.ans{border:1px dashed var(--acc);border-radius:10px;margin:10px 0;background:var(--card)}
+details.ans>summary{cursor:pointer;padding:8px 14px;color:var(--acc);font-weight:600;list-style:none}
+details.ans>summary::-webkit-details-marker{display:none}
+details.ans>summary::before{content:"▸ "}details.ans[open]>summary::before{content:"▾ "}
+details.ans>div{padding:0 14px 12px}
+.q{font-weight:600;margin-top:18px}
+.faq dt{font-weight:600;margin-top:16px}.faq dd{margin:4px 0 0 0;padding-left:12px;border-left:2px solid var(--line)}
+.faq dd ul{margin:4px 0;padding-left:18px}
+svg{max-width:100%;height:auto;display:block;margin:10px auto}
+.katex svg{margin:0;max-width:none}
+svg text{fill:var(--ink);font-family:inherit}
+svg .ln{stroke:var(--ink);fill:none;stroke-width:1.4}
+svg .bx{fill:var(--card);stroke:var(--ink);stroke-width:1.2}
+svg .hl{fill:var(--soft);stroke:var(--acc2);stroke-width:1.4}
+svg .ac{fill:var(--accbg);stroke:var(--acc);stroke-width:1.4}
+svg .gy{fill:#E6E8EC;stroke:#9AA4B1;stroke-width:1.2}
+svg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.4}
+svg .wn{fill:var(--warnbg);stroke:var(--warn);stroke-width:1.4}
+svg .ok{fill:var(--okbg);stroke:var(--ok);stroke-width:1.4}
+svg .small{font-size:11px;fill:var(--mut)}svg .b{font-weight:700}
+svg .tacc{fill:var(--acc);font-weight:700}svg .tok{fill:var(--ok);font-weight:700}svg .tbad{fill:var(--bad);font-weight:700}
+.done{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin:6px 0 0}
+.done input{width:18px;height:18px}
+.concept{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 16px 12px;margin:18px 0}
+.concept>h3{margin-top:14px}
+.lab{display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--acc2);border-radius:6px;padding:1px 8px;margin:14px 0 4px}
+.lab.why{background:var(--blue)}.lab.pic{background:var(--warn)}.lab.eg{background:var(--acc)}.lab.trap{background:var(--bad)}.lab.one{background:var(--ink)}
+.one{font-weight:600;background:var(--soft);border-radius:8px;padding:6px 10px;margin:6px 0}
+figure.fig{margin:14px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+figure.fig svg{max-width:420px}
+figure.fig figcaption{font-size:13.5px;color:var(--mut);text-align:center;margin-top:6px}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding:8px 10px 8px 42px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:10px}
+ol.steps>li::before{content:counter(s);position:absolute;left:10px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--acc2);color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:22px}
+.fx{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:12px 0;overflow-x:auto;text-align:center}
+.katex-display{margin:.4em 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.practice{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 16px;margin:16px 0}
+.practice .src{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mut);display:block}
+.practice h4{margin-top:6px}
+.read{background:var(--bluebg);border-radius:10px;padding:8px 12px;margin:10px 0}
+.read>b:first-child{display:block;color:var(--blue)}
+.read ul{margin:4px 0;padding-left:20px}
+.k3{background:var(--accbg);border-radius:10px;padding:8px 12px;margin:10px 0}
+.k3>b:first-child{display:block;color:var(--acc)}
+.k3 ul,.k3 ol{margin:4px 0;padding-left:20px}
+.eng{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ink);border-radius:8px;padding:8px 12px;margin:10px 0;font-size:15px}
+.eng>b:first-child{display:block;font-size:12.5px;color:var(--mut);letter-spacing:.04em}
+.mark{background:var(--okbg);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:14.5px}
+.mark>b:first-child{display:block;color:var(--ok)}
+.mark ul{margin:4px 0;padding-left:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.prog{display:flex;flex-direction:column;gap:6px}.prog .row{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;border-bottom:1px solid var(--line);padding:4px 0}
+/* MCQ */
+.mcq{margin:18px 0}
+.mcq .bar{position:sticky;top:46px;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mcq .bar button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:3px 10px;cursor:pointer}
+.mq{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.mq .stem{margin-bottom:8px}.mq .stem p{margin:4px 0}
+.mq .num{font-size:12px;color:var(--mut)}
+.mq .multi{font-size:12px;font-weight:700;color:var(--blue);background:var(--bluebg);border-radius:6px;padding:0 6px;margin-left:6px}
+.opt{display:flex;gap:8px;width:100%;text-align:left;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;cursor:pointer}
+.opt>span:first-child{font-weight:700;color:var(--mut);flex:none}.opt>span:last-child{overflow-wrap:anywhere;min-width:0}
+.opt.pick{border-color:var(--blue);background:var(--bluebg)}
+.opt.right{background:var(--okbg);border-color:var(--ok)}.opt.wrong{background:var(--badbg);border-color:var(--bad)}.opt.miss{border:2px dashed var(--ok)}
+.opt:disabled{cursor:default;opacity:1}
+.mq .submit{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:5px 12px;cursor:pointer;margin-top:4px}
+.exp{margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--soft);font-size:14.5px;overflow-wrap:anywhere}
+.exp .v{font-weight:700}.exp ul{margin:4px 0;padding-left:18px}.exp li{margin:2px 0}
+.exp .h{display:block;font-weight:700;color:var(--acc2);margin-top:6px;font-size:13px}
+/* fill */
+input.blank{font-family:ui-monospace,Menlo,monospace;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--acc);border-radius:5px;padding:1px 4px;margin:0 1px;max-width:100%}
+input.blank.ok{border-color:var(--ok);background:var(--okbg)}input.blank.bad{border-color:var(--bad);background:var(--badbg)}input.blank.shown{border-style:dashed}
+.bn{display:inline-block;min-width:1.35em;text-align:center;font-size:10.5px;font-weight:600;color:var(--card);background:var(--acc);border-radius:999px;margin-right:2px}
+.fillbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.btn{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.fillmsg{font-size:13.5px;color:var(--mut)}
+/* stacked tables on phones */
+@media(max-width:600px){table.stack tr:first-child:has(th){display:none}table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+table.stack tr{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:var(--card);padding:4px 0}
+table.stack td{border:0;border-bottom:1px dashed var(--line);padding:6px 12px}table.stack td:last-child{border-bottom:0}
+table.stack td::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--acc2)}}
+/* screenshots */
+details.shot{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:10px 0}
+details.shot>summary{cursor:pointer;padding:8px 12px;font-size:14px;color:var(--acc2);font-weight:600;list-style:none}
+details.shot>summary::-webkit-details-marker{display:none}
+details.shot>summary::before{content:"▸ "}details.shot[open]>summary::before{content:"▾ "}
+details.shot>figure{margin:0;padding:0 12px 10px}
+details.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}
+details.shot ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}
+details.shot li{margin:3px 0}
+details.shot.paper>summary{color:var(--acc)}
+#lb{position:fixed;inset:0;z-index:100;background:rgba(10,15,20,.92);display:none;overflow:auto;cursor:zoom-out}
+#lb.on{display:block}#lb img{display:block;width:auto;max-width:none;min-width:100%;margin:0 auto}
+@media(min-width:900px){#lb img{min-width:0;max-width:96vw;margin:2vh auto}}
+#lb .x{position:fixed;top:10px;right:12px;color:#fff;font-size:15px;background:rgba(0,0,0,.5);border-radius:8px;padding:4px 10px}
+footer{color:var(--mut);font-size:13px;text-align:center;margin-top:50px}
+.nowrap{white-space:nowrap}.mono{font-family:ui-monospace,Menlo,monospace}
+</style></head><body data-page="P5-kmeans-hier.html"><nav class="top"><a href="index.html">總覽</a><a href="P1-arm.html">P1 ARM</a><a href="P2-seqarm.html">P2 Seq ARM</a><a href="P3-tree.html">P3 Tree</a><a href="P4-nb-knn-ens.html">P4 NB·kNN·Ensemble</a><a href="P5-kmeans-hier.html" class=on>P5 k-means·Hier</a><a href="P6-dbscan.html">P6 DBSCAN</a><a href="P7-preprocess.html">P7 Preprocess·FE</a><a href="P8-dw.html">P8 DW</a></nav><main><h1>P5 · k-means 同 Hierarchical clustering（L6 Clustering I）</h1>
+<p class="sub"><span class="tag t-likely">常考</span> 2025 B3(a)(b)（8 分）k-means；Tutorial T5 嘅 Jaccard／simple matching ＋ single-link 係 Section B 熱門變體；Quiz 4 Q1–Q2 · 對應 L6、T5、Quiz 4、2025 B3(a)(b)、2023 B3（dissimilarity matrix）</p>
+<ul class="toc">
+<li><a href="#exam">一、點考</a></li><li><a href="#notes">二、筆記：由零講起</a></li>
+<li><a href="#demo">三、完整示範：2025 B3(a)(b)</a></li><li><a href="#past">四、Past paper 全答</a></li>
+<li><a href="#drill">五、Drill：預測／變體題</a></li><li><a href="#fill">六、填充／互動表</a></li>
+<li><a href="#mcq">七、T/F + MC</a></li><li><a href="#short">八、短答題</a></li><li><a href="#faq">九、常見疑問</a></li></ul>
+
+<h2 id="exam">一、點考</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li><b>距離</b>：數字用 Minkowski（q = 1 Manhattan、q = 2 Euclidean）；binary 用 simple matching（symmetric）或 Jaccard（asymmetric，唔數 0–0）；nominal 用 \((p-m)/p\)。</li>
+<li><b>k-means</b>：揀 k 個 seeds → 每點去最近 centroid → 重新計 mean → 重複到冇變。對 initialization、outlier 敏感，要預先定 k，只搵到 convex（球形）clusters。</li>
+<li><b>Hierarchical（AGNES）</b>：每點自成一 cluster，每步合併最近嗰兩個；single link ＝ 最近一對、complete link ＝ 最遠一對；結果畫 dendrogram，切一刀得 clusters。</li>
+<li>DBSCAN 喺 P6；clustering 前 normalization 喺 P7（2022 Q3）。</li></ul></div>
+
+<h3>歷年題目／分數</h3>
+<div class="tw"><table class="stack"><tr><th>卷</th><th>題目（點樣問）</th><th>分數</th></tr>
+<tr><td>2025 B3(a)</td><td>14 點，k = 2，seeds ＝ point 10、12：描述點樣分配，<b>數值</b>show point 2、4</td><td>6</td></tr>
+<tr><td>2025 B3(b)</td><td>k = 14：咩 initialization 令 k-means 一個 iteration 就停</td><td>2</td></tr>
+<tr><td>2023 B3</td><td>由 adjacency matrix 用 dissimilarity metric 得出 d(i, j)（Hamming）再做 DBSCAN（見 P6）</td><td>20</td></tr>
+<tr><td>2022 Q3(a)</td><td>Clustering 1000 隻股前要唔要 normalize（見 P7）</td><td>10</td></tr>
+<tr><td>T5</td><td>Q1 initialization 敏感；Q2 Jaccard ＋ single link；Q3 simple matching ＋ single link</td><td>—</td></tr>
+<tr><td>Quiz 4</td><td>Q1 k-means T/F；Q2 hierarchical T/F</td><td>2</td></tr></table></div>
+
+<h3>答題步驟（k-means 一輪）</h3>
+<ol class="steps">
+<li>寫低 seeds 座標同 distance（通常 Euclidean；比較用平方距離就得，唔使開方）。</li>
+<li>每點計到每個 centroid 嘅距離，揀最細 → 列表。</li>
+<li>題目指定嘅點（例如 2、4）要寫晒算式。</li>
+<li>如果要再做：每組計 mean → 新 centroid → 再分配，直到冇點轉組。</li></ol>
+<h3>答題步驟（single-link hierarchical）</h3>
+<ol class="steps">
+<li>搵 distance matrix 最細嗰格 → 合併。</li>
+<li>新 cluster 對其他點嘅距離 ＝ <b>min</b>（complete link 就用 max）。</li>
+<li>畫新 matrix，重複；寫低每步合併同高度 → 畫 dendrogram。</li>
+<li>打和要寫 assumption（揀邊對先合併，或者同時合併）。</li></ol>
+<div class="warn"><b>年年有人中伏</b><ul>
+<li>Jaccard 分母唔包 d（0–0 match）；simple matching 分母係 p（全部）。</li>
+<li>Single link 用 min、complete link 用 max，唔好撈亂。</li>
+<li>2025 point 4 同兩個 seed 嘅距離只差 1（17 vs 16），計錯一個數就分錯。</li></ul></div>
+
+<h2 id="notes">二、筆記：由零講起</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>Clustering 係 unsupervised：冇 class label，靠「相似度」分組。</li>
+<li>好嘅 clustering：intra-class similarity 高、inter-class similarity 低。</li>
+<li>兩大類：partitioning（k-means、k-medoids）同 hierarchical（AGNES、DIANA）；另有 density-based（DBSCAN）、grid-based、model-based。</li></ul></div>
+
+<div class="concept" id="c1">
+<h3>1. 咩係 clustering</h3>
+<span class="lab one">一句講完</span>
+<p class="one">將 data objects 分組：同組嘅互相相似、唔同組嘅唔相似；冇預先定義嘅 class（unsupervised learning）。</p>
+<ul><li>用途：stand-alone tool（了解 data 分佈）或者其他算法嘅 preprocessing step。</li>
+<li>應用：GIS spatial analysis、image processing、market segmentation、document／weblog clustering、保險、城市規劃。</li>
+<li>品質：intra-class similarity 高、inter-class similarity 低；可以用 NMI、Rand Index 同 ground truth 比較。</li>
+<li>要求：scalability、唔同 attribute types、任意形狀、少 domain knowledge、處理 noise、唔受 input 次序影響、高維、可解釋。</li></ul>
+<details class="shot"><summary>📷 L6 slide 2：What is a Cluster?</summary><figure><img src="img/L6/p2.jpg" loading="lazy" alt="L6 slide 2"><ul><li>Cluster：同組互相相似、同其他組唔相似嘅 objects。</li><li>Clustering 係 unsupervised learning：冇預先定義嘅 classes。</li><li>用途：stand-alone tool 了解分佈，或者其他算法嘅 preprocessing step。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 3：General Applications of Clustering</summary><figure><img src="img/L6/p3.jpg" loading="lazy" alt="L6 slide 3"><ul><li>Spatial data analysis：GIS thematic maps、spatial clusters。</li><li>Image processing（例如用膚色 pixels 做 face detection）。</li><li>Market research（客戶分群）、WWW（document classification、weblog access patterns）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 4：Specific Examples</summary><figure><img src="img/L6/p4.jpg" loading="lazy" alt="L6 slide 4"><ul><li>Marketing：搵客戶群再做 targeted marketing。</li><li>Land use、insurance（高 claim 嘅保單持有人）、city planning（按屋型、價值、位置分組）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 5：What is Good Clustering?</summary><figure><img src="img/L6/p5.jpg" loading="lazy" alt="L6 slide 5"><ul><li>好嘅 clustering：intra-class similarity 高、inter-class similarity 低。</li><li>品質取決於 similarity measure 同實作，以及能否發現 hidden patterns。</li><li>量度：NMI、Rand Index（同 ground truth 比較）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 6：Requirements of Clustering</summary><figure><img src="img/L6/p6.jpg" loading="lazy" alt="L6 slide 6"><ul><li>Scalability、處理唔同 attribute types、任意形狀。</li><li>少 domain knowledge、處理 noise／outliers、唔受 input 次序影響。</li><li>高維、user constraints、interpretability。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c2">
+<h3>2. Data matrix 同 dissimilarity matrix</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Data matrix 係 n objects × p attributes；dissimilarity matrix 係 n × n 嘅下三角，記低每對 objects 嘅 d(i, j)。</p>
+<ul><li>Hierarchical clustering 同 2023 B3 都係直接用 dissimilarity matrix。</li>
+<li>唔同類型 variables（interval、binary、nominal、ordinal）用唔同 distance；可以加 weights。</li>
+<li>「幾似先算似」好主觀。</li></ul>
+<details class="shot"><summary>📷 L6 slide 8：Data Structures</summary><figure><img src="img/L6/p8.jpg" loading="lazy" alt="L6 slide 8"><ul><li>Data matrix：n objects × p variables。</li><li>Dissimilarity matrix：n × n 下三角，d(i, j)，對角線 0。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 9：Measure the Quality of Clustering</summary><figure><img src="img/L6/p9.jpg" loading="lazy" alt="L6 slide 9"><ul><li>Similarity 用 distance function d(i, j) 表達；另有 quality function 量度 cluster 好壞。</li><li>Interval、binary、categorical、ordinal 用唔同 distance；可以加 weights。</li><li>「幾似先算似」好主觀。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c3">
+<h3>3. 數字 attributes：Minkowski、Manhattan、Euclidean</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Minkowski distance 有參數 q：q = 1 係 Manhattan（city block），q = 2 係 Euclidean。</p>
+<div class="fx">$$d(i,j) = \Big(\sum_{f=1}^{p} |x_{if} - x_{jf}|^q\Big)^{1/q}$$</div>
+<ul><li>Metric 性質：\(d(i,j)\ge 0\)、\(d(i,i) = 0\)、對稱、三角不等式。</li>
+<li>可以用 weighted distance、Pearson correlation 等。</li></ul>
+<span class="lab eg">例子</span>
+<p>(1, 4, 2) 同 (4, 0, 6)：差 3、4、4 → Manhattan = 11；Euclidean = √41 = 6.403。</p>
+<details class="shot"><summary>📷 L6 slide 10：Minkowski / Manhattan distance</summary><figure><img src="img/L6/p10.jpg" loading="lazy" alt="L6 slide 10"><ul><li>Minkowski：d = (Σ|x_if − x_jf|^q)^(1/q)，q 係正整數（L_q norm）。</li><li>q = 1：Manhattan（city block），L₁ norm。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 11：Euclidean distance 同性質</summary><figure><img src="img/L6/p11.jpg" loading="lazy" alt="L6 slide 11"><ul><li>q = 2：Euclidean（L₂ norm），即畢氏定理。</li><li>性質：d ≥ 0、d(i,i) = 0、對稱、三角不等式。</li><li>亦可以用 weighted distance、Pearson correlation。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c4">
+<h3>4. Binary attributes：simple matching vs Jaccard</h3>
+<span class="lab one">一句講完</span>
+<p class="one">用 contingency table（a ＝ 1–1、b ＝ 1–0、c ＝ 0–1、d ＝ 0–0）；symmetric 用 simple matching，asymmetric 用 Jaccard（唔計 0–0）。</p>
+<div class="fx">$$d_{SMC}(i,j) = \frac{b+c}{a+b+c+d},\qquad d_{Jaccard}(i,j) = \frac{b+c}{a+b+c}$$</div>
+<ul><li>Symmetric：兩個狀態一樣重要（例如 gender）。</li>
+<li>Asymmetric：「1」罕有而重要（例如 test positive、買咗罕有芝士）；兩個都係 0 唔代表相似。</li>
+<li>Slide 14：Jack（1,0,1,0,0,0）、Mary（1,0,1,0,1,0）→ a = 2、b = 0、c = 1 → d = 1/3 = 0.33。</li></ul>
+<span class="lab trap">易錯</span>
+<ul><li>Gender 係 symmetric，Jaccard 例子入面要剔走。</li>
+<li>2023 B3 嘅 d(i, j) 其實係 b + c（未除）：A、F 嘅 adjacency rows 唔同嘅位置數 ＝ 2。</li></ul>
+<details class="shot"><summary>📷 L6 slide 12：Distance Measure for Binary Variables</summary><figure><img src="img/L6/p12.jpg" loading="lazy" alt="L6 slide 12"><ul><li>Contingency table：a（1–1）、b（1–0）、c（0–1）、d（0–0）。</li><li>Symmetric：simple matching d = (b + c)/(a + b + c + d)。</li><li>Asymmetric：Jaccard d = (b + c)/(a + b + c)，唔計 0–0。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 13：Asymmetric Binary Attributes</summary><figure><img src="img/L6/p13.jpg" loading="lazy" alt="L6 slide 13"><ul><li>Asymmetric：「1」罕有而重要（例如罕見病 test positive）。</li><li>Symmetric：兩個狀態一樣重要（gender）。</li><li>例：兩個客都冇買某芝士（0–0）唔代表口味相似；兩份文件都有「quantum」先有意義。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 14：Jaccard 例子</summary><figure><img src="img/L6/p14.jpg" loading="lazy" alt="L6 slide 14"><ul><li>Gender symmetric → 剔走；Y、P = 1，N = 0。</li><li>d(Jack, Mary) = (0 + 1)/(2 + 0 + 1) = 0.33；d(Jack, Jim) = 0.67；d(Jim, Mary) = 0.75。</li><li>只用 asymmetric variables。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c5">
+<h3>5. Nominal 同 transactional data</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Nominal：\(d = (p - m)/p\)（m ＝ match 數），或者 one-hot 變 binary；transaction：\(Sim(T_1,T_2) = |T_1\cap T_2| / |T_1\cup T_2|\)。</p>
+<ul><li>例：T₁ = {A,B,C}、T₂ = {C,D,E} → Sim = 1/5。</li>
+<li>T4 kNN 嘅 Hamming distance 就係 nominal 呢條式（P4）。</li></ul>
+<details class="shot"><summary>📷 L6 slide 15：Nominal / Categorical Variables</summary><figure><img src="img/L6/p15.jpg" loading="lazy" alt="L6 slide 15"><ul><li>Method 1：simple matching d = (p − m)/p。</li><li>Method 2：每個 nominal state 變一個 binary variable（one-hot encoding）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 16：Transactional Data</summary><figure><img src="img/L6/p16.jpg" loading="lazy" alt="L6 slide 16"><ul><li>Sim(T₁, T₂) = |T₁ ∩ T₂| / |T₁ ∪ T₂|。</li><li>例：{A,B,C} 同 {C,D,E} → 1/5。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c6">
+<h3>6. 主要 clustering 方法</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Partitioning（建 k 個 partition 再評估）、hierarchical（建層級分解）係最常用；仲有 density-、grid-、model-based。</p>
+<ul><li>Partitioning：全局最優要窮舉（n 大時唔可能）→ 用 heuristic：k-means（用 mean 代表）、k-medoids／PAM（用真實 object 代表）。</li></ul>
+<details class="shot"><summary>📷 L6 slide 18：Major Clustering Approaches</summary><figure><img src="img/L6/p18.jpg" loading="lazy" alt="L6 slide 18"><ul><li>Partitioning 同 hierarchical 最常用。</li><li>Density-based（connectivity、density）、grid-based（多層 granularity）、model-based（每 cluster 假設一個 model）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 19：Partitioning Algorithms</summary><figure><img src="img/L6/p19.jpg" loading="lazy" alt="L6 slide 19"><ul><li>將 n objects 分成 k clusters，優化某個 criterion。</li><li>Global optimum 要窮舉（n 大唔可能）→ heuristic：k-means（center）、k-medoids／PAM（真實 object）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c7">
+<h3>7. k-means</h3>
+<span class="lab one">一句講完</span>
+<p class="one">定 k → 初始化 → 計 centroid（mean）→ 每點去最近 centroid → 重複到冇新分配。</p>
+<ol class="steps"><li>Initialization：分成 k 個非空子集（或揀 k 個 seed points）。</li>
+<li>Mean-op：計每組 centroid。</li><li>Nearest_Centroid-op：每點分去最近 seed。</li><li>返去 2，冇變就停。</li></ol>
+<span class="lab">優缺點</span>
+<ul><li>優點：efficient，\(O(tkn)\)，t、k ≪ n；通常停喺 local optimum。</li>
+<li>缺點：要有 mean（categorical 唔得 → k-modes）；要預先定 k；受 noise／outlier 影響（slide 22：(100, 5) 拉走 centroid 去 (25.4, 4.4)）；只搵到 convex（球形）clusters；對 initialization 敏感（T5 Q1）。</li>
+<li>Variants：初始化、dissimilarity、計 mean 方法唔同；k-modes（categorical）、k-prototype（混合）。</li></ul>
+<span class="lab pic">圖解：2025 B3 第一次分配</span>
+<figure class="fig"><svg viewBox="0 0 330 322" role="img" aria-label="2025 k-means first assignment">
+<line x1="30" y1="244" x2="30" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="58" y1="244" x2="58" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="86" y1="244" x2="86" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="114" y1="244" x2="114" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="142" y1="244" x2="142" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="170" y1="244" x2="170" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="198" y1="244" x2="198" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="226" y1="244" x2="226" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="254" y1="244" x2="254" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="282" y1="244" x2="282" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="310" y1="244" x2="310" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="244" x2="310" y2="244" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="216" x2="310" y2="216" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="188" x2="310" y2="188" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="160" x2="310" y2="160" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="132" x2="310" y2="132" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="104" x2="310" y2="104" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="76" x2="310" y2="76" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="48" x2="310" y2="48" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="20" x2="310" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<text x="30" y="260" text-anchor="middle" class="small">0</text>
+<text x="170" y="260" text-anchor="middle" class="small">5</text>
+<text x="310" y="260" text-anchor="middle" class="small">10</text>
+<text x="20" y="248" text-anchor="middle" class="small">0</text>
+<text x="20" y="108" text-anchor="middle" class="small">5</text>
+<line x1="94.4" y1="244.0" x2="273.6" y2="20.0" stroke="#64748B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="100" y="62" width="28" height="28" fill="none" stroke="#BF4A14" stroke-width="2"/>
+<rect x="240" y="174" width="28" height="28" fill="none" stroke="#BF4A14" stroke-width="2"/>
+<circle class="ac" cx="114" cy="76" r="10"/><text x="114" y="80" text-anchor="middle" font-size="11" class="b">10</text>
+<circle class="ac" cx="170" cy="76" r="10"/><text x="170" y="80" text-anchor="middle" font-size="11" class="b">3</text>
+<circle class="ac" cx="142" cy="104" r="10"/><text x="142" y="108" text-anchor="middle" font-size="11" class="b">8</text>
+<circle class="ac" cx="198" cy="104" r="10"/><text x="198" y="108" text-anchor="middle" font-size="11" class="b">9</text>
+<circle class="ac" cx="142" cy="132" r="10"/><text x="142" y="136" text-anchor="middle" font-size="11" class="b">11</text>
+<circle class="ok" cx="198" cy="132" r="10"/><text x="198" y="136" text-anchor="middle" font-size="11" class="b">2</text>
+<circle class="ok" cx="226" cy="132" r="10"/><text x="226" y="136" text-anchor="middle" font-size="11" class="b">1</text>
+<circle class="ac" cx="114" cy="160" r="10"/><text x="114" y="164" text-anchor="middle" font-size="11" class="b">7</text>
+<circle class="ok" cx="198" cy="160" r="10"/><text x="198" y="164" text-anchor="middle" font-size="11" class="b">5</text>
+<circle class="ok" cx="142" cy="188" r="10"/><text x="142" y="192" text-anchor="middle" font-size="11" class="b">4</text>
+<circle class="ok" cx="170" cy="188" r="10"/><text x="170" y="192" text-anchor="middle" font-size="11" class="b">6</text>
+<circle class="ok" cx="254" cy="188" r="10"/><text x="254" y="192" text-anchor="middle" font-size="11" class="b">12</text>
+<circle class="ok" cx="282" cy="132" r="10"/><text x="282" y="136" text-anchor="middle" font-size="11" class="b">13</text>
+<circle class="ac" cx="86" cy="48" r="10"/><text x="86" y="52" text-anchor="middle" font-size="11" class="b">14</text>
+<circle class="ac" cx="40" cy="280" r="7"/><text x="52" y="284" class="small">cluster 1</text>
+<circle class="ok" cx="130" cy="280" r="7"/><text x="142" y="284" class="small">cluster 2</text>
+<text x="40" y="306" class="small">□ seed、虛線 ＝ 等距線</text>
+</svg><figcaption>Seeds：10 (3, 6)、12 (8, 2)；虛線係兩個 seed 嘅等距線，2 同 4 都喺線右下</figcaption></figure>
+<details class="shot"><summary>📷 L6 slide 20：K-Means 四步</summary><figure><img src="img/L6/p20.jpg" loading="lazy" alt="L6 slide 20"><ul><li>1 Initialization：分成 k 個非空子集。</li><li>2 Mean-op：計 centroid；3 Nearest_Centroid-op：每點分去最近 seed。</li><li>4 返去 step 2，冇新 assignment 就停。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 21：K-Means 例子</summary><figure><img src="img/L6/p21.jpg" loading="lazy" alt="L6 slide 21"><ul><li>Step 1 初始分組 → step 2 計紅色 centroids。</li><li>Step 3 重新分配 → step 4 再計 centroids，直到唔變。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 22：Noisy / outlier 點</summary><figure><img src="img/L6/p22.jpg" loading="lazy" alt="L6 slide 22"><ul><li>加入 (100, 5) 後，dark-blue centroid 被拉去 (25.4, 4.4)。</li><li>Cyan centroid (3.7, 5.2) 唔變 → 新 clusters 會好奇怪：k-means 怕 outlier。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 23：Comments on K-Means</summary><figure><img src="img/L6/p23.jpg" loading="lazy" alt="L6 slide 23"><ul><li>優點：O(tkn)，k、t ≪ n；通常停喺 local optimum（global 可用 annealing、GA）。</li><li>缺點：要有 mean、要預先定 k、怕 noise／outliers、只搵到 convex（球形）clusters。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 24：Variations of K-Means</summary><figure><img src="img/L6/p24.jpg" loading="lazy" alt="L6 slide 24"><ul><li>初始化、dissimilarity、計 mean 方法唔同。</li><li>k-modes：用 modes、新 dissimilarity、frequency-based 更新；k-prototype：混合數字同類別。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c8">
+<h3>8. k-medoids（PAM）同 CLARA</h3>
+<span class="lab one">一句講完</span>
+<p class="one">用真實 object（medoid）代表 cluster，唔受 outlier 拉走；PAM 逐個試換 medoid，細 data 好用但唔 scale。</p>
+<ul><li>CLARA：抽幾個 sample，每個做 PAM，揀最好；處理大 data 但受 sample bias 影響。</li>
+<li>CLARANS：randomized sampling。</li></ul>
+<details class="shot"><summary>📷 L6 slide 25：K-Medoids（PAM）</summary><figure><img src="img/L6/p25.jpg" loading="lazy" alt="L6 slide 25"><ul><li>用真實 object（medoid）代表 cluster。</li><li>PAM 由初始 medoids 開始，逐個換 non-medoid，總距離改善就換；細 data 好用，大 data 唔 scale。</li><li>改良：CLARA、CLARANS。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 26：CLARA</summary><figure><img src="img/L6/p26.jpg" loading="lazy" alt="L6 slide 26"><ul><li>抽多個 samples，每個做 PAM，輸出最好嘅。</li><li>優點：處理更大 data；弱點：效率視乎 sample size，sample 有 bias 就唔代表全體。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c9">
+<h3>9. Hierarchical clustering：AGNES 同 DIANA</h3>
+<span class="lab one">一句講完</span>
+<p class="one">用 distance matrix，唔使預先定 k（但要 termination condition）；agglomerative（AGNES）由下而上合併，divisive（DIANA）由上而下拆開。</p>
+<ul><li>結果用 dendrogram 表示；喺某高度切一刀，每個 connected component ＝ 一個 cluster。</li>
+<li>AGNES：用 single-link 同 dissimilarity matrix，每次合併最唔相似度最細嘅兩個，直到全部一組。</li>
+<li>DIANA：相反次序，最後每點自成一組。</li></ul>
+<details class="shot"><summary>📷 L6 slide 28：Hierarchical Clustering Methods</summary><figure><img src="img/L6/p28.jpg" loading="lazy" alt="L6 slide 28"><ul><li>由「全部一組」到「n 組各一個」嘅一連串 partitioning。</li><li>兩種：agglomerative（AGNES）、divisive（DIANA）；結果畫 dendrogram。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 29：Agglomerative vs Divisive</summary><figure><img src="img/L6/p29.jpg" loading="lazy" alt="L6 slide 29"><ul><li>用 distance matrix；唔使 k，但要 termination condition。</li><li>AGNES：step 0 → 4 由 a、b、c、d、e 合併到 abcde；DIANA 相反方向。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 30：AGNES</summary><figure><img src="img/L6/p30.jpg" loading="lazy" alt="L6 slide 30"><ul><li>Kaufmann & Rousseeuw（1990）；用 single-link 同 dissimilarity matrix。</li><li>合併最唔相似度最細嘅 nodes，non-descending 咁做，最後全部一組。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 36：DIANA</summary><figure><img src="img/L6/p36.jpg" loading="lazy" alt="L6 slide 36"><ul><li>同 AGNES 相反次序。</li><li>最後每個 object 自成一個 cluster。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c10">
+<h3>10. Linkage：single、complete、average、centroid</h3>
+<span class="lab one">一句講完</span>
+<p class="one">兩個 cluster 嘅距離點定義：single ＝ 最近一對（nearest neighbour），complete ＝ 最遠一對（furthest neighbour），average ＝ 所有對嘅平均，centroid ＝ 兩個 mean vector 嘅距離。</p>
+<div class="tw"><table><tr><th>Linkage</th><th>d(A, B)</th><th>特性</th></tr>
+<tr><td>Single</td><td>min</td><td>可以捉長條、chain 形 clusters（chaining effect）</td></tr>
+<tr><td>Complete</td><td>max</td><td>傾向緊密、球形 clusters</td></tr>
+<tr><td>Average</td><td>所有對平均</td><td>介乎兩者之間</td></tr>
+<tr><td>Centroid</td><td>mean vectors 距離</td><td>每組用 mean 代表</td></tr></table></div>
+<details class="shot"><summary>📷 L6 slide 31：Single Linkage Method</summary><figure><img src="img/L6/p31.jpg" loading="lazy" alt="L6 slide 31"><ul><li>開始：每 cluster 一個 individual。</li><li>Step 1：搵最近兩個 clusters 合併；step 2：剩一個就停。</li><li>Single link ＝ nearest neighbour：cluster 距離 ＝ 最近一對。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 32：Complete Linkage and others</summary><figure><img src="img/L6/p32.jpg" loading="lazy" alt="L6 slide 32"><ul><li>Complete link ＝ furthest neighbour：最遠一對。</li><li>Group-average：所有對平均；centroid：兩個 mean vectors 嘅距離。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c11">
+<h3>11. Single-link 例子同 dendrogram（slide 33–35）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">每步合併 matrix 最細嗰格，新 cluster 對其他點取 min，記低合併高度。</p>
+<ul><li>D₁ 最細 d(1,2) = 2 → (12)；d((12),3) = min(6,5) = 5、d((12),4) = 9、d((12),5) = 8。</li>
+<li>D₂ 最細 d(4,5) = 3 → (45)；d((12),(45)) = 8、d((45),3) = min(4,5) = 4。</li>
+<li>D₃ 最細 4 → (345)；最後 5 → 全部一組。</li></ul>
+<figure class="fig"><svg viewBox="0 0 340 215" role="img" aria-label="single-link dendrogram">
+<g class="ln" stroke-width="2">
+<line x1="40" y1="170" x2="40" y2="114"/><line x1="90" y1="170" x2="90" y2="114"/><line x1="40" y1="114" x2="90" y2="114"/>
+<line x1="210" y1="170" x2="210" y2="86"/><line x1="260" y1="170" x2="260" y2="86"/><line x1="210" y1="86" x2="260" y2="86"/>
+<line x1="150" y1="170" x2="150" y2="58"/><line x1="235" y1="86" x2="235" y2="58"/><line x1="150" y1="58" x2="235" y2="58"/>
+<line x1="65" y1="114" x2="65" y2="30"/><line x1="192" y1="58" x2="192" y2="30"/><line x1="65" y1="30" x2="192" y2="30"/></g>
+<line x1="20" y1="72" x2="285" y2="72" stroke="#B42318" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="22" y="66" class="small">cut 3.5 → 3 clusters</text>
+<line x1="300" y1="170" x2="300" y2="30" stroke="#94A3B8"/>
+<text x="306" y="174" class="small">0</text><text x="306" y="118" class="small">2</text><text x="306" y="90" class="small">3</text><text x="306" y="62" class="small">4</text><text x="306" y="34" class="small">5</text>
+<text x="40" y="188" text-anchor="middle" class="b">1</text><text x="90" y="188" text-anchor="middle" class="b">2</text><text x="150" y="188" text-anchor="middle" class="b">3</text><text x="210" y="188" text-anchor="middle" class="b">4</text><text x="260" y="188" text-anchor="middle" class="b">5</text>
+<text x="10" y="208" class="small">高度 ＝ 合併時嘅 single-link distance</text>
+</svg><figcaption>Slide 33 例子嘅 single-link dendrogram（合併高度 2、3、4、5）</figcaption></figure>
+<p>Complete link 用同一個 matrix：(12)@2、(45)@3、(3,45)@5、全部@10，次序一樣但高度唔同。</p>
+<details class="shot"><summary>📷 L6 slide 33：Single Linkage 例子（D₁ → D₂）</summary><figure><img src="img/L6/p33.jpg" loading="lazy" alt="L6 slide 33"><ul><li>D₁ 最細 d(1,2) = 2 → (12)。</li><li>d((12),3) = min(6,5) = 5、d((12),4) = 9、d((12),5) = 8 → D₂。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 34：Single Linkage 例子（續）</summary><figure><img src="img/L6/p34.jpg" loading="lazy" alt="L6 slide 34"><ul><li>D₂ 最細 d(4,5) = 3 → (45)；d((45),3) = min(4,5) = 4、d((12),(45)) = 8。</li><li>之後 3 併入 (45) @ 4，最後全部 @ 5；右下係 dendrogram（P₁ → P₅）。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 35：Dendrogram</summary><figure><img src="img/L6/p35.jpg" loading="lazy" alt="L6 slide 35"><ul><li>Nested partitions 嘅樹。</li><li>喺想要嘅高度切一刀，每個 connected component ＝ 一個 cluster（例如紅線 → 3 clusters）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c12">
+<h3>12. Hierarchical 嘅弱點；點揀 k</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Agglomerative 最少 \(O(n^2)\)、合併咗就唔可以 undo、偏好球形、難決定 cluster 數。</p>
+<ul><li>揀 k：按應用定、降維後畫圖睇、incremental（加到「elbow」）、人手檢查意義。</li>
+<li>Dendrogram 合併高度突然大跳 → 暗示 cluster 數。</li></ul>
+<details class="shot"><summary>📷 L6 slide 37：Weakness of Agglomerative Methods</summary><figure><img src="img/L6/p37.jpg" loading="lazy" alt="L6 slide 37"><ul><li>最少 O(n²)；合併咗唔可以 undo。</li><li>偏好球形；要 cut dendrogram 先得 partition。</li><li>決定 cluster 數難：可以睇 fusion level 嘅大跳。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 38：Choosing k</summary><figure><img src="img/L6/p38.jpg" loading="lazy" alt="L6 slide 38"><ul><li>按應用定（例如 image quantization）。</li><li>降維後畫圖、incremental 加到 elbow、人手檢查意義。</li></ul></figure></details>
+<details class="shot"><summary>📷 L6 slide 39：Take-home Messages</summary><figure><img src="img/L6/p39.jpg" loading="lazy" alt="L6 slide 39"><ul><li>冇 class label → unsupervised。</li><li>一定要有 similarity／distance 嘅定義，實際上最難就係呢步。</li><li>Clustering 可以幫 classification／regression。</li></ul></figure></details>
+</div>
+
+<h2 id="demo">三、完整示範：2025 B3(a)(b)（8 分）</h2>
+<details class="shot paper"><summary>📷 2025 期考原題 第 4 頁：2025 B3：14 點 k-means ＋ DBSCAN</summary><figure><img src="img/PP25/p4.jpg" loading="lazy" alt="2025 期考原題 第 4 頁"><ul><li>(a) k = 2，seeds ＝ point 10、12，描述分配並數值 show point 2、4（6 分）。</li><li>(b) k = 14：咩 initialization 一個 iteration 就停（2 分）。</li><li>(c) DBSCAN 部分見 P6。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>14 點座標要自己由格仔讀：1 (7,4)、2 (6,4)、3 (5,6)、4 (4,2)、5 (6,3)、6 (5,2)、7 (3,3)、8 (4,5)、9 (6,5)、10 (3,6)、11 (4,4)、12 (8,2)、13 (9,4)、14 (2,7)。</li>
+<li>(a)「describe how the 14 data points are assigned」→ 列晒每點去邊個 seed；「numerically show points 2 and 4」→ 呢兩點一定要寫算式。</li>
+<li>(a) 只問第一次分配（assignment step），唔使做到 converge；做埋係加分位。</li>
+<li>(b) k = 14 ＝ 點數 → 諗「每點自己一組」。</li></ul></div>
+<h3>Step 1：寫 seeds</h3>
+<p>Seed 1 ＝ point 10 (3, 6)；seed 2 ＝ point 12 (8, 2)。用 Euclidean distance；比較時用平方距離就得。</p>
+<h3>Step 2：Point 2 同 4</h3>
+<div class="fx">$$\text{pt 2 }(6,4):\ d^2 = (6-3)^2 + (4-6)^2 = 13\ \text{vs}\ (6-8)^2 + (4-2)^2 = 8 \Rightarrow \text{seed 12}$$</div>
+<div class="fx">$$\text{pt 4 }(4,2):\ d^2 = (4-3)^2 + (2-6)^2 = 17\ \text{vs}\ (4-8)^2 + (2-2)^2 = 16 \Rightarrow \text{seed 12}$$</div>
+<p>即 d = √13 = 3.606 vs √8 = 2.828；d = √17 = 4.123 vs 4。</p>
+<h3>Step 3：全部 14 點</h3>
+<div class="tw"><table><tr><th>Point</th><th>d² 到 10</th><th>d² 到 12</th><th>分去</th></tr>
+<tr><td>1 (7,4)</td><td>20</td><td>5</td><td>12</td></tr><tr><td>2 (6,4)</td><td>13</td><td>8</td><td>12</td></tr>
+<tr><td>3 (5,6)</td><td>4</td><td>25</td><td>10</td></tr><tr><td>4 (4,2)</td><td>17</td><td>16</td><td>12</td></tr>
+<tr><td>5 (6,3)</td><td>18</td><td>5</td><td>12</td></tr><tr><td>6 (5,2)</td><td>20</td><td>9</td><td>12</td></tr>
+<tr><td>7 (3,3)</td><td>9</td><td>26</td><td>10</td></tr><tr><td>8 (4,5)</td><td>2</td><td>25</td><td>10</td></tr>
+<tr><td>9 (6,5)</td><td>10</td><td>13</td><td>10</td></tr><tr><td>10 (3,6)</td><td>0</td><td>41</td><td>10</td></tr>
+<tr><td>11 (4,4)</td><td>5</td><td>20</td><td>10</td></tr><tr><td>12 (8,2)</td><td>41</td><td>0</td><td>12</td></tr>
+<tr><td>13 (9,4)</td><td>40</td><td>5</td><td>12</td></tr><tr><td>14 (2,7)</td><td>2</td><td>61</td><td>10</td></tr></table></div>
+<p>Cluster 1（seed 10）：{3, 7, 8, 9, 10, 11, 14}；cluster 2（seed 12）：{1, 2, 4, 5, 6, 12, 13}。</p>
+<h3>Step 4（加分）：繼續做到 converge</h3>
+<ul><li>新 centroids：(3.857, 5.143)、(6.429, 3.0) → point 9 (6,5) 轉去 cluster 2（d² 4.61 vs 4.18）。</li>
+<li>再計：(3.5, 5.167)、(6.375, 3.25) → 冇點再轉 → 停。最終 {3, 7, 8, 10, 11, 14}、{1, 2, 4, 5, 6, 9, 12, 13}。</li></ul>
+<figure class="fig"><svg viewBox="0 0 330 322" role="img" aria-label="2025 k-means converged">
+<line x1="30" y1="244" x2="30" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="58" y1="244" x2="58" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="86" y1="244" x2="86" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="114" y1="244" x2="114" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="142" y1="244" x2="142" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="170" y1="244" x2="170" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="198" y1="244" x2="198" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="226" y1="244" x2="226" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="254" y1="244" x2="254" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="282" y1="244" x2="282" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="310" y1="244" x2="310" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="244" x2="310" y2="244" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="216" x2="310" y2="216" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="188" x2="310" y2="188" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="160" x2="310" y2="160" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="132" x2="310" y2="132" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="104" x2="310" y2="104" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="76" x2="310" y2="76" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="48" x2="310" y2="48" stroke="#D2D9E1" stroke-width="1"/>
+<line x1="30" y1="20" x2="310" y2="20" stroke="#D2D9E1" stroke-width="1"/>
+<text x="30" y="260" text-anchor="middle" class="small">0</text>
+<text x="170" y="260" text-anchor="middle" class="small">5</text>
+<text x="310" y="260" text-anchor="middle" class="small">10</text>
+<text x="20" y="248" text-anchor="middle" class="small">0</text>
+<text x="20" y="108" text-anchor="middle" class="small">5</text>
+<circle class="ac" cx="114" cy="76" r="10"/><text x="114" y="80" text-anchor="middle" font-size="11" class="b">10</text>
+<circle class="ac" cx="170" cy="76" r="10"/><text x="170" y="80" text-anchor="middle" font-size="11" class="b">3</text>
+<circle class="ac" cx="142" cy="104" r="10"/><text x="142" y="108" text-anchor="middle" font-size="11" class="b">8</text>
+<circle class="ok" cx="198" cy="104" r="10"/><text x="198" y="108" text-anchor="middle" font-size="11" class="b">9</text>
+<circle class="ac" cx="142" cy="132" r="10"/><text x="142" y="136" text-anchor="middle" font-size="11" class="b">11</text>
+<circle class="ok" cx="198" cy="132" r="10"/><text x="198" y="136" text-anchor="middle" font-size="11" class="b">2</text>
+<circle class="ok" cx="226" cy="132" r="10"/><text x="226" y="136" text-anchor="middle" font-size="11" class="b">1</text>
+<circle class="ac" cx="114" cy="160" r="10"/><text x="114" y="164" text-anchor="middle" font-size="11" class="b">7</text>
+<circle class="ok" cx="198" cy="160" r="10"/><text x="198" y="164" text-anchor="middle" font-size="11" class="b">5</text>
+<circle class="ok" cx="142" cy="188" r="10"/><text x="142" y="192" text-anchor="middle" font-size="11" class="b">4</text>
+<circle class="ok" cx="170" cy="188" r="10"/><text x="170" y="192" text-anchor="middle" font-size="11" class="b">6</text>
+<circle class="ok" cx="254" cy="188" r="10"/><text x="254" y="192" text-anchor="middle" font-size="11" class="b">12</text>
+<circle class="ok" cx="282" cy="132" r="10"/><text x="282" y="136" text-anchor="middle" font-size="11" class="b">13</text>
+<circle class="ac" cx="86" cy="48" r="10"/><text x="86" y="52" text-anchor="middle" font-size="11" class="b">14</text>
+<path d="M121.0 92.3L135.0 106.3M135.0 92.3L121.0 106.3" stroke="#B42318" stroke-width="2.5"/>
+<path d="M201.5 146.0L215.5 160.0M215.5 146.0L201.5 160.0" stroke="#B42318" stroke-width="2.5"/>
+<circle class="ac" cx="40" cy="280" r="7"/><text x="52" y="284" class="small">cluster 1</text>
+<circle class="ok" cx="130" cy="280" r="7"/><text x="142" y="284" class="small">cluster 2</text>
+<text x="40" y="306" class="small">✗ ＝ 最終 centroid</text>
+</svg><figcaption>Converge 後：9 由 cluster 1 轉去 cluster 2</figcaption></figure>
+<h3>Step 5：(b) k = 14</h3>
+<p>將 14 個初始 centroids 設喺 14 個 data points 本身：每點到自己 centroid 距離 0 → 分去自己 → centroid 唔變 → 一個 iteration 就停。</p>
+
+<h2 id="past">四、Past paper 全答</h2>
+<p>2025 冇官方答案，以上數字用 Python 核對；T5 同 Quiz 4 有官方答案，已對過。</p>
+<h3 id="p25">2025 B3(a)(b)</h3>
+<div class="practice"><span class="src">2025 B3 (a) · 6 marks</span>
+<div class="k3"><b>🔑</b><ul><li>Seeds 10 (3,6)、12 (8,2)，Euclidean；每點去最近 seed。</li><li>Pt 2：13 vs 8 → 12；pt 4：17 vs 16 → 12。</li><li>{3,7,8,9,10,11,14} 同 {1,2,4,5,6,12,13}；之後 recompute means 再 iterate。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>With k = 2, the seeds are point 10 (3, 6) and point 12 (8, 2). In the assignment step every point is assigned to the seed with the smaller Euclidean distance (comparing squared distances is sufficient); this is equivalent to splitting the plane by the perpendicular bisector 10x − 8y = 23 of the two seeds.<br>
+Point 2 (6, 4): d²(2, 10) = (6 − 3)² + (4 − 6)² = 13 (d = 3.606); d²(2, 12) = (6 − 8)² + (4 − 2)² = 8 (d = 2.828) → assigned to the cluster of point 12.<br>
+Point 4 (4, 2): d²(4, 10) = (4 − 3)² + (2 − 6)² = 17 (d = 4.123); d²(4, 12) = (4 − 8)² + (2 − 2)² = 16 (d = 4) → assigned to the cluster of point 12.<br>
+Doing the same for all points gives cluster 1 = {3, 7, 8, 9, 10, 11, 14} and cluster 2 = {1, 2, 4, 5, 6, 12, 13}. The centroids are then recomputed as the cluster means, (3.857, 5.143) and (6.429, 3.0), and the assignment is repeated; point 9 moves to cluster 2, and after the next update ((3.5, 5.167) and (6.375, 3.25)) no point changes, so the algorithm stops with {3, 7, 8, 10, 11, 14} and {1, 2, 4, 5, 6, 9, 12, 13}.</div>
+<div class="mark"><b>評分重點</b><ul><li>講清 assignment 規則（nearest seed、Euclidean）。</li><li>Point 2、4 各自兩個距離 ＋ 結論（約 4 分）。</li><li>其他點嘅分組（約 2 分）。</li></ul></div></div>
+<div class="practice"><span class="src">2025 B3 (b) · 2 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Initialize the 14 centroids at the 14 data points themselves (one seed per point). Each point is then nearest to its own centroid (distance 0), so every cluster contains exactly one point, the recomputed means equal the initial centroids, and no assignment changes — the algorithm terminates after one iteration.</div></div>
+
+<h3 id="pt5">Tutorial T5（官方答案）</h3>
+<details class="shot paper"><summary>📷 Tutorial T5 FAQ（答案） 第 1 頁：T5 Q1：k-means 對 initialization 敏感</summary><figure><img src="img/T5A/p1.jpg" loading="lazy" alt="Tutorial T5 FAQ（答案） 第 1 頁"><ul><li>左：均勻散佈；右：4 團 data；k = 4。</li><li>紅 X 係 learned centroids：initial 位置唔同，結果唔同（右下兩個 seed 喺同一團 → 分錯）。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T5 FAQ（答案） 第 2 頁：T5 Q2：Jaccard ＋ single link</summary><figure><img src="img/T5A/p2.jpg" loading="lazy" alt="Tutorial T5 FAQ（答案） 第 2 頁"><ul><li>Gender symmetric 剔走；Jaccard matrix：Jack–Mary 0.33、Jim–Elaine 0.5、Nick 全部 1。</li><li>先併 Jack & Mary；之後 J&M、Jim、Elaine @ 0.5；Nick 最後。</li><li>(c) 兩組：{Jack, Mary, Jim, Elaine}、{Nick}；三組唔合理。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Tutorial T5 FAQ（答案） 第 3 頁：T5 Q3：Simple matching ＋ single link</summary><figure><img src="img/T5A/p3.jpg" loading="lazy" alt="Tutorial T5 FAQ（答案） 第 3 頁"><ul><li>Keywords 當 symmetric binary（有 = 1）。</li><li>P200–P400 同 P300–P500 都係 0.33 → 先合併。</li><li>之後 0.5 打和：C1–C2 或 C1–P100；最後合晒。</li></ul></figure></details>
+<div class="practice"><span class="src">T5 Q1 · k-means initialization</span>
+<p>兩個 dataset（均勻散佈、4 團），k = 4。Initial centroids 揀得唔好（例如擠埋一齊、或者兩個放喺同一團）→ 學到嘅 centroids 會唔同，4 團 data 可能被切開或者兩團併埋。</p>
+<div class="eng"><b>ANSWER (English)</b>k-means converges to a local optimum that depends on the initial centroids. For the uniformly distributed data, different initial positions give different but equally arbitrary partitions (e.g. four quadrants vs four other regions). For the four well-separated blobs, a good initialization (one seed per blob) recovers the blobs, while a poor one (e.g. two seeds in the same blob) splits one blob into two and merges two other blobs into one cluster.</div></div>
+<div class="practice"><span class="src">T5 Q2 · Jaccard ＋ single link</span>
+<div class="tw"><table><tr><th></th><th>Jack</th><th>Mary</th><th>Jim</th><th>Nick</th></tr>
+<tr><th>Mary</th><td>0.33</td><td></td><td></td><td></td></tr>
+<tr><th>Jim</th><td>0.67</td><td>0.75</td><td></td><td></td></tr>
+<tr><th>Nick</th><td>1</td><td>1</td><td>1</td><td></td></tr>
+<tr><th>Elaine</th><td>0.5</td><td>0.67</td><td>0.5</td><td>1</td></tr></table></div>
+<div class="eng"><b>ANSWER (English)</b>(a) Gender is symmetric and is excluded; Y/P = 1, N = 0 for the asymmetric attributes. Jaccard d = (b + c)/(a + b + c): Jack–Mary 0.33, Jack–Jim 0.67, Mary–Jim 0.75, Jack–Elaine 0.5, Mary–Elaine 0.67, Jim–Elaine 0.5, and Nick–anyone = 1.<br>
+(b) Single link: merge Jack and Mary (0.33). New distances: J&amp;M–Jim = min(0.67, 0.75) = 0.67, J&amp;M–Elaine = min(0.5, 0.67) = 0.5, J&amp;M–Nick = 1. Next, the smallest distance is 0.5, shared by J&amp;M–Elaine and Jim–Elaine; if more than two clusters may merge at the same level, J&amp;M, Jim and Elaine merge at 0.5. Nick is merged last at distance 1.<br>
+(c) Two clusters: {Jack, Mary, Jim, Elaine} and {Nick}, obtained by cutting between 0.5 and 1. Three clusters are not reasonable because of the tie at 0.5.</div></div>
+<div class="practice"><span class="src">T5 Q3 · Simple matching ＋ single link</span>
+<p>Keywords 當 symmetric binary：d = 唔同位置數 / 6。補完：P300–P100 0.67、P300–P200 0.83、P400：0.5、0.33、0.5；P500：0.67、0.5、0.33、0.5。</p>
+<div class="eng"><b>ANSWER (English)</b>Single link: round 1 merge P200 &amp; P400 (0.33); round 2 merge P300 &amp; P500 (0.33); round 3 merge C1(P200, P400) with C2(P300, P500) or C1 with P100 (both 0.5 — a tie); round 4 merge the remaining two clusters (0.5).</div></div>
+
+<h3 id="pq4">Quiz 4 Q1–Q2（官方答案）</h3>
+<details class="shot paper"><summary>📷 Quiz 4 第 1 頁：Quiz 4 Q1：k-means</summary><figure><img src="img/Q4/p1.jpg" loading="lazy" alt="Quiz 4 第 1 頁"><ul><li>True：k-means 比 hierarchical 快（hierarchical O(n²) 或以上）。</li><li>False：唔受 initialization／k 影響、增大 k 就捉到 non-convex。</li><li>「對 input 次序敏感」有爭議，兩個答案都俾分。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Quiz 4 第 2 頁：Quiz 4 Q2：Hierarchical clustering</summary><figure><img src="img/Q4/p2.jpg" loading="lazy" alt="Quiz 4 第 2 頁"><ul><li>True：single link 可以捉長條、chain-like clusters。</li><li>False：速度唔取決於 cluster 數；single 同 complete 複雜度一樣；唔使預先定 k；complete link 捉唔到同心圓。</li></ul></figure></details>
+<ul><li><b>Q1</b>：唯一肯定 true 係「k-means 比 hierarchical 快」。「NOT sensitive to initialization」、「NOT sensitive to k」、「增大 k 就可以捉 non-convex shapes」都係 false（k-means 只會切成 Voronoi cells）。「對 input 次序敏感」有爭議，兩個答案都俾分。</li>
+<li><b>Q2</b>：只有「single link 可以捉長條、chain-like clusters」係 true。Hierarchical 嘅速度唔取決於最終 cluster 數、single 同 complete link 複雜度一樣、唔使預先定 k、complete link 偏好球形（捉唔到同心圓）。</li></ul>
+
+<h3 id="p23">2023 B3：dissimilarity matrix 點嚟</h3>
+<details class="shot paper"><summary>📷 2023 期考原題 第 5 頁：2023 B3：社交網絡 dissimilarity matrix</summary><figure><img src="img/PP23/p5.jpg" loading="lazy" alt="2023 期考原題 第 5 頁"><ul><li>Fig. 3 adjacency matrix：每行 ＝ 一個 user 嘅 friends。</li><li>Fig. 4：d(i, j) ＝ 兩行唔同嘅位置數（Hamming），例如 D–E = 6。</li><li>後半要設計 DBSCAN 嘅 ε、MinPts（P6）。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul><li>Fig. 3 係 adjacency matrix（每行 ＝ 一個 user 嘅 friend vector）。</li>
+<li>Fig. 4 嘅 d(i, j) ＝ 兩行唔同嘅位置數（Hamming distance，即 binary contingency 嘅 b + c）。</li>
+<li>後半用 DBSCAN（ε、MinPts 點定義）見 P6。</li></ul></div>
+<p>例：A = (0,0,0,0,1,1)、F = (1,0,0,0,1,0) → 唔同喺第 1、6 位 → d = 2；D = (0,1,1,0,1,0)、E = (1,0,0,1,0,1) → 6 位全唔同 → d = 6。如果除 6 就係 simple matching coefficient。</p>
+
+<h3 id="p22">2022 Q3(a)：clustering 前要唔要 normalize</h3>
+<details class="shot paper"><summary>📷 2022 期考原題 第 5 頁：2022 Q3：1000 隻股 time series</summary><figure><img src="img/PP22/p5.jpg" loading="lazy" alt="2022 期考原題 第 5 頁"><ul><li>(a) Clustering：要唔要 normalize？用 20 年啱唔啱？intra-stock clustering？</li><li>(b) Classification 部分；詳細答案見 P7。</li></ul></figure></details>
+<p>答案喺 P7：要 normalize（每隻股自己 min-max／z-score，或者轉做 daily return），否則距離由高價股主導；20 年 ≈ 5000 維太高，要分段或抽 features。</p>
+
+<h2 id="drill">五、Drill：預測／變體題</h2>
+<div class="practice"><span class="src">Drill D1 · 距離</span>
+<p>x = (1, 4, 2)、y = (4, 0, 6)。計 Manhattan、Euclidean、Minkowski q = 3。</p>
+<details class="ans"><summary>睇答案</summary><div><p>差：3、4、4。Manhattan = <b>11</b>；Euclidean = √(9 + 16 + 16) = √41 = <b>6.403</b>；q = 3：(27 + 64 + 64)^(1/3) = 155^(1/3) = <b>5.372</b>。q 越大越接近最大差（4）。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D2 · 1-D k-means</span>
+<p>Data：2, 4, 10, 12, 3, 20, 30, 11, 25；k = 2；seeds 2 同 4。做到 converge。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>Iter 1：3 同 2、4 一樣近（打和，假設分去第一組）→ {2, 3}、{4, 10, 11, 12, 20, 25, 30} → means 2.5、16。</p>
+<p>Iter 2：{2, 3, 4}、{10, 11, 12, 20, 25, 30} → 3、18。Iter 3：{2, 3, 4, 10}、{11, 12, 20, 25, 30} → 4.75、19.6。</p>
+<p>Iter 4：{2, 3, 4, 10, 11, 12}、{20, 25, 30} → 7、25。Iter 5：冇變 → 停。</p>
+<p>如果 3 分去第二組，iter 2 開始結果一樣。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D3 · Single vs complete link（slide 33 matrix）</span>
+<div class="tw"><table><tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th></tr>
+<tr><th>2</th><td>2</td><td></td><td></td><td></td></tr><tr><th>3</th><td>6</td><td>5</td><td></td><td></td></tr>
+<tr><th>4</th><td>10</td><td>9</td><td>4</td><td></td></tr><tr><th>5</th><td>9</td><td>8</td><td>5</td><td>3</td></tr></table></div>
+<p>用 complete link 做，寫每步合併同高度；同 single link 比較。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>Complete：(12) @ 2 → d((12),3) = max(6,5) = 6、d((12),4) = 10、d((12),5) = 9。(45) @ 3 → d((45),3) = max(4,5) = 5、d((12),(45)) = 10。(3,45) @ 5。全部 @ max(6,10,9) = 10。</p>
+<p>Single：2、3、4、5。次序一樣，但 complete link 嘅高度較高（5 同 10）。Average link：2、3、4.5、7.83。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D4 · SMC vs Jaccard</span>
+<p>i = (1, 0, 1, 1, 0, 0, 0, 0)、j = (1, 1, 0, 1, 0, 0, 0, 0)。分別計 simple matching 同 Jaccard distance；邊個適合「買咗罕有貨品」？</p>
+<details class="ans"><summary>睇答案</summary><div><p>a = 2（第 1、4 位）、b = 1、c = 1、d = 4。SMC = (1 + 1)/8 = <b>0.25</b>；Jaccard = 2/4 = <b>0.5</b>。購物係 asymmetric（兩個都冇買唔代表相似）→ 用 Jaccard。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D5 · 2023 B3 matrix 改用 hierarchical</span>
+<p>用 2023 B3 Fig. 4 嘅 dissimilarity matrix 做 single-link AGNES。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>最細 2：A–F 同 B–C 打和 → 兩對都合併（{A,F}、{B,C}）@ 2。之後 D、E 對 {A,F}、{B,C} 全部 3；{A,F}–{B,C} = min(4,4,4,4) = 4。</p>
+<p>@ 3：D、E 同時可以併入兩邊 → 打和，要寫 assumption；最後全部 @ 3 成一組（因為 D–{A,F} 同 D–{B,C} 都係 3）。結論：single link 喺 2 切 → {A,F}、{B,C}、{D}、{E}，同 DBSCAN（ε = 2、MinPts = 2）結果一致（P6）。</p></div></details></div>
+
+<h2 id="fill">六、填充／互動表</h2>
+<div class="practice fill"><span class="src">填充 F1 · 2025 B3 平方距離</span>
+<div class="tw"><table><tr><th>Point</th><th>d² 到 10 (3,6)</th><th>d² 到 12 (8,2)</th><th>分去</th></tr>
+<tr><td>2 (6,4)</td><td><input class="blank" data-ans="13"></td><td><input class="blank" data-ans="8"></td><td><input class="blank" data-ans="12§seed 12"></td></tr>
+<tr><td>4 (4,2)</td><td><input class="blank" data-ans="17"></td><td><input class="blank" data-ans="16"></td><td><input class="blank" data-ans="12§seed 12"></td></tr>
+<tr><td>9 (6,5)</td><td><input class="blank" data-ans="10"></td><td><input class="blank" data-ans="13"></td><td><input class="blank" data-ans="10§seed 10"></td></tr>
+<tr><td>7 (3,3)</td><td><input class="blank" data-ans="9"></td><td><input class="blank" data-ans="26"></td><td><input class="blank" data-ans="10§seed 10"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F2 · T5 Q2 Jaccard（2 個小數位）</span>
+<div class="tw"><table><tr><th>Pair</th><th>d</th></tr>
+<tr><td>Jack–Mary</td><td><input class="blank" data-ans="0.33§1/3§0.333"></td></tr>
+<tr><td>Jack–Jim</td><td><input class="blank" data-ans="0.67§2/3§0.667"></td></tr>
+<tr><td>Mary–Jim</td><td><input class="blank" data-ans="0.75§3/4"></td></tr>
+<tr><td>Jim–Elaine</td><td><input class="blank" data-ans="0.5§1/2§0.50"></td></tr>
+<tr><td>Mary–Elaine</td><td><input class="blank" data-ans="0.67§2/3§0.667"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F3 · Slide 33 single link</span>
+<div class="tw"><table><tr><th>項目</th><th>答案</th></tr>
+<tr><td>第一次合併嘅高度</td><td><input class="blank" data-ans="2"></td></tr>
+<tr><td>d((12), 3)</td><td><input class="blank" data-ans="5"></td></tr>
+<tr><td>d((12), 5)</td><td><input class="blank" data-ans="8"></td></tr>
+<tr><td>d((45), 3)</td><td><input class="blank" data-ans="4"></td></tr>
+<tr><td>最後合併高度</td><td><input class="blank" data-ans="5"></td></tr>
+<tr><td>Complete link 最後合併高度</td><td><input class="blank" data-ans="10"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<h2 id="mcq">七、T/F + MC</h2>
+<div class="mcq" data-set="A"><script type="application/json">[
+{"t":"Quiz 4 Q1","s":"<p>Which statements about k-means clustering are true?</p>","o":["k-means is NOT sensitive to initialization.","k-means is faster than hierarchical clustering.","k-means is NOT sensitive to parameter k.","By increasing k, standard k-means can isolate highly irregular, non-convex clusters."],"a":[1],"why":"Quiz 4 官方答案：只有「比 hierarchical 快」係 true。","ox":["T5 Q1 示範咗對 initialization 敏感。","正確：O(tkn) vs 至少 O(n²)。","k 定錯結果就錯。","增大 k 只係切細 Voronoi cells，仍然係 convex。"],"kw":"local optimum, convex","trap":"以為 k 大就可以捉任何形狀。","long":"短答寫 k-means 4 個弱點：要 mean、要定 k、怕 outlier、只得 convex。"},
+{"t":"Quiz 4 Q2","s":"<p>Which statements about hierarchical clustering are true?</p>","o":["Its speed depends on the final number of clusters.","Single link is inherently faster than complete link.","The user must specify the number of clusters before running it.","Single link can capture elongated, chain-like clusters that k-means struggles with.","Complete link is effective at isolating concentric ring-shaped clusters."],"a":[3],"why":"Quiz 4 官方答案 D。","ox":["成棵樹照起，切幾多刀唔影響速度。","兩者 worst-case 一樣。","唔使，之後切 dendrogram。","正確（chaining effect）。","Complete link 偏好緊密球形。"],"kw":"chaining effect","trap":"—","long":"比較 single vs complete：min vs max，chain vs compact。"},
+{"t":"Unsupervised","s":"<p>Clustering is …</p>","o":["supervised learning with class labels","unsupervised learning without predefined classes","a kind of regression","only for numeric data"],"a":1,"why":"Slide 2。","ox":["錯。","正確。","錯。","Binary、nominal 都有 distance。"],"kw":"no class label","trap":"—","long":"Take-home：class label 消失就變 unsupervised。"},
+{"t":"Good clustering","s":"<p>A good clustering has …</p>","o":["high intra-class and high inter-class similarity","high intra-class and low inter-class similarity","low intra-class and high inter-class similarity","exactly k clusters"],"a":1,"why":"Slide 5。","ox":["組之間都似就分唔開。","正確。","相反。","k 唔係品質標準。"],"kw":"intra high, inter low","trap":"—","long":"可以順帶提 NMI、Rand Index。"},
+{"t":"Minkowski","s":"<p>Minkowski distance with q = 1 is …</p>","o":["Euclidean","Manhattan","Jaccard","Chebyshev"],"a":1,"why":"Slide 10。","ox":["q = 2。","正確。","Binary 用。","q → ∞。"],"kw":"L1 = city block","trap":"—","long":"寫埋公式同例子。"},
+{"t":"Jaccard","s":"<p>For asymmetric binary attributes, the Jaccard distance is …</p>","o":["(b + c)/(a + b + c + d)","(b + c)/(a + b + c)","a/(a + b + c)","d/(a + b + c + d)"],"a":1,"why":"唔計 0–0（d）。","ox":["Simple matching。","正確。","呢個係 Jaccard similarity。","錯。"],"kw":"ignore negative matches","trap":"分母加 d。","long":"T5 Q2 計 Jaccard 前要剔走 gender（symmetric）。"},
+{"t":"T5 Q2","s":"<p>Jack = (1,0,1,0,0,0), Jim = (1,1,0,0,0,0). Their Jaccard distance is …</p>","o":["0.33","0.5","0.67","0.75"],"a":2,"why":"a = 1、b = 1、c = 1 → 2/3。","ox":["呢個係 Jack–Mary。","錯。","正確。","呢個係 Mary–Jim。"],"kw":"(b + c)/(a + b + c)","trap":"—","long":"官方 matrix 0.67。"},
+{"t":"Symmetric","s":"<p>Which attribute is symmetric binary?</p>","o":["Gender (M/F)","Test positive for a rare disease","Bought a rare cheese","Word 'quantum' appears in a document"],"a":0,"why":"兩個狀態一樣重要。","ox":["正確。","Asymmetric。","Asymmetric。","Asymmetric。"],"kw":"both states equally important","trap":"—","long":"Slide 13–14。"},
+{"t":"k-means step","s":"<p>In k-means, after assigning points to the nearest centroid, the next step is …</p>","o":["merge the two closest clusters","recompute each centroid as the mean of its cluster","remove outliers","increase k"],"a":1,"why":"Mean-op。","ox":["Hierarchical。","正確。","唔係標準步驟。","錯。"],"kw":"assign → update → repeat","trap":"—","long":"停止條件：冇新 assignment。"},
+{"t":"Outlier","s":"<p>Why is k-means sensitive to outliers?</p>","o":["Because centroids are means, which an extreme point can pull far away","Because it uses medoids","Because it needs a dissimilarity matrix","It is not sensitive"],"a":0,"why":"Slide 22：(100, 5) 令 centroid 變 (25.4, 4.4)。","ox":["正確。","Medoid 反而 robust。","錯。","錯。"],"kw":"mean pulled by outlier","trap":"—","long":"解決：k-medoids（PAM）。"},
+{"t":"k-medoids","s":"<p>Which statements about k-medoids (PAM) are true?</p>","o":["Each cluster is represented by an actual object","It is more robust to outliers than k-means","It scales well to very large data sets","CLARA applies PAM to samples to handle larger data"],"a":[0,1,3],"why":"Slide 19、25–26。","ox":["正確。","正確。","PAM 唔 scale。","正確。"],"kw":"medoid = real object","trap":"—","long":"CLARA 弱點：sample 有 bias 就唔準。"},
+{"t":"Single link","s":"<p>In single-link clustering, the distance between two clusters is …</p>","o":["the maximum pairwise distance","the minimum pairwise distance","the average pairwise distance","the distance between centroids"],"a":1,"why":"Nearest neighbour。","ox":["Complete。","正確。","Group average。","Centroid。"],"kw":"min","trap":"—","long":"Slide 33：d((12),3) = min(d13, d23) = 5。"},
+{"t":"Dendrogram","s":"<p>How is a flat clustering obtained from a dendrogram?</p>","o":["Cut it at a desired level; each connected component is a cluster","Take the leaves only","Take the root only","Run k-means on it"],"a":0,"why":"Slide 35。","ox":["正確。","每點一組。","全部一組。","唔需要。"],"kw":"cut the tree","trap":"—","long":"合併高度大跳 → 適合嘅 cluster 數。"},
+{"t":"Weakness","s":"<p>Which are weaknesses of agglomerative clustering?</p>","o":["Time complexity at least O(n²)","Merges can never be undone","Needs k as input before running","Biased towards spherical clusters"],"a":[0,1,3],"why":"Slide 37。","ox":["正確。","正確。","唔使預先定 k。","正確。"],"kw":"O(n²), no undo","trap":"—","long":"選 k 方法：elbow、睇 dendrogram。"},
+{"t":"T/F","s":"<p>With k = 14 for 14 distinct points, initializing each centroid at a data point makes k-means stop after one iteration.</p>","o":["True","False"],"a":0,"why":"2025 B3(b)。","ox":["正確。","錯。"],"kw":"each point its own cluster","trap":"—","long":"寫：每點距離自己 0 → centroid 唔變。"}
+]</script></div>
+
+<h2 id="short">八、短答題</h2>
+<div class="practice"><span class="src">短答 S1</span>
+<p class="q">Describe the k-means algorithm and give three of its weaknesses.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Given k: (1) partition the objects into k non-empty subsets or choose k initial seed points; (2) compute the centroid (mean point) of each cluster; (3) assign each object to the cluster with the nearest centroid; (4) repeat steps 2–3 until no assignment changes. Weaknesses: k must be specified in advance; the result depends on the initial centroids and may be a local optimum; it is sensitive to noise and outliers because means are pulled by extreme values; it requires a defined mean (not directly usable for categorical data); and it only finds convex (spherical) clusters.</div></div></details></div>
+<div class="practice"><span class="src">短答 S2</span>
+<p class="q">When should the Jaccard coefficient be used instead of the simple matching coefficient?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>When the binary attributes are asymmetric, i.e. the value 1 (presence) is rare and much more informative than 0 (absence), such as a positive test result or buying a particular product. Two objects that both lack an attribute (0–0) should not be considered similar, so the Jaccard distance (b + c)/(a + b + c) ignores the negative matches d, whereas simple matching (b + c)/(a + b + c + d) counts them and suits symmetric attributes such as gender.</div></div></details></div>
+<div class="practice"><span class="src">短答 S3</span>
+<p class="q">Compare single-link and complete-link hierarchical clustering.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Both are agglomerative: start with every object as a cluster and repeatedly merge the two closest clusters. Single link defines the distance between clusters as the closest pair of objects (nearest neighbour), so it can follow elongated, chain-like shapes but suffers from the chaining effect with noise. Complete link uses the most distant pair (furthest neighbour), producing compact, roughly spherical clusters, but it cannot capture elongated or ring-shaped clusters. Both need the full distance matrix (at least O(n²)) and cannot undo a merge.</div></div></details></div>
+<div class="practice"><span class="src">短答 S4</span>
+<p class="q">Compare k-means and hierarchical clustering.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>k-means is a partitioning method that needs k in advance, runs in O(tkn) and therefore scales to large data, but depends on initialization and finds only convex clusters. Hierarchical clustering does not need k in advance and gives a dendrogram that can be cut at any level, but it needs a distance matrix (at least O(n²) time), cannot undo merges, and choosing the cut level is still subjective.</div></div></details></div>
+
+<h2 id="faq">九、常見疑問</h2>
+<dl class="faq">
+<dt>Q1. k-means 用唔用開方？</dt><dd>比較邊個近時，平方距離同距離次序一樣，用平方就得；但題目叫你「show distance」就寫埋 √ 值。</dd>
+<dt>Q2. 一點同兩個 centroid 一樣近點算？</dt><dd>寫 assumption（例如分去 index 細嗰個）；通常最後結果唔受影響（Drill D2）。</dd>
+<dt>Q3. Hierarchical 打和點算？</dt><dd>T5 官方做法：寫明「如果容許同時合併多過兩個」或者揀其中一對，兩種都要講清楚。</dd>
+<dt>Q4. Jaccard 例子入面 gender 去咗邊？</dt><dd>Gender 係 symmetric，唔可以混入 Jaccard；可以分開用 simple matching 再加權合併，或者直接剔走（slide 14 做法）。</dd>
+<dt>Q5. 2023 B3 嘅 matrix 點解唔係 0–1 之間？</dt><dd>佢冇除 p（6）：d ＝ 唔同位置數。除 6 就係 simple matching；比較大小時兩者等價。</dd>
+<dt>Q6. k-means 會唔會永遠唔停？</dt><dd>唔會：每步 SSE 只會減或者唔變，而 partition 數有限，所以一定收斂（但可能係 local optimum）。</dd>
+</dl>
+<footer>DSAI4204 Data Mining &amp; Data Warehousing · Final 溫習包</footer></main><script>
+(function(){
+var PAGE=document.body.dataset.page;
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function tex(el){if(window.renderMathInElement)renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})}
+document.querySelectorAll('h2[id]').forEach(function(h){
+  var key='done:'+PAGE+':'+h.id;var l=document.createElement('label');l.className='done';
+  var c=document.createElement('input');c.type='checkbox';c.checked=!!ld(key,false);
+  c.onchange=function(){sv(key,c.checked)};l.appendChild(c);l.appendChild(document.createTextNode('呢部分溫完'));
+  h.insertAdjacentElement('afterend',l);
+});
+// MCQ / T-F / multi-select.  q = {t,s,o,a (int or [ints]),why,ox[],kw,trap,long}
+var L='ABCDEFGH';
+function same(x,y){if(x.length!==y.length)return false;x=x.slice().sort();y=y.slice().sort();return x.every(function(v,i){return v===y[i]})}
+document.querySelectorAll('.mcq').forEach(function(box){
+  var id=box.dataset.set, data=JSON.parse(box.querySelector('script').textContent);
+  var key='mcq:'+PAGE+':'+id, st=ld(key,{});
+  var bar=document.createElement('div');bar.className='bar';
+  var sc=document.createElement('span');var rs=document.createElement('button');rs.textContent='重做呢套';
+  bar.appendChild(sc);bar.appendChild(rs);box.appendChild(bar);
+  function ok(q,ans){return Array.isArray(q.a)?same(q.a,ans||[]):ans===q.a}
+  function score(){var a=0,c=0;data.forEach(function(q,i){if(st[i]!==undefined){a++;if(ok(q,st[i]))c++}});
+    sc.textContent='答咗 '+a+'/'+data.length+' · 啱 '+c;sv(key,st);sv('mcqsum:'+PAGE+':'+id,{a:a,c:c,n:data.length})}
+  data.forEach(function(q,i){
+    var multi=Array.isArray(q.a), d=document.createElement('div');d.className='mq';
+    d.innerHTML='<div class="num">'+id+(i+1)+(q.t?' · '+q.t:'')+(multi?'<span class="multi">可以揀多過一個</span>':'')+'</div><div class="stem">'+q.s+'</div>';
+    var btns=[],pick=[];
+    q.o.forEach(function(o,j){var b=document.createElement('button');b.className='opt';
+      b.innerHTML='<span>'+L[j]+'</span><span>'+o+'</span>';
+      b.onclick=function(){if(multi){var k=pick.indexOf(j);if(k<0)pick.push(j);else pick.splice(k,1);b.classList.toggle('pick')}else{st[i]=j;show();score()}};
+      btns.push(b);d.appendChild(b)});
+    var sub=null;if(multi){sub=document.createElement('button');sub.className='submit';sub.textContent='提交答案';sub.onclick=function(){st[i]=pick.slice();show();score()};d.appendChild(sub)}
+    var ex=document.createElement('div');ex.className='exp';ex.hidden=true;d.appendChild(ex);
+    function show(){
+      if(st[i]===undefined){pick=[];btns.forEach(function(b){b.disabled=false;b.className='opt'});if(sub)sub.hidden=false;ex.hidden=true;return}
+      var ans=st[i], A=multi?q.a:[q.a], U=multi?ans:[ans];
+      btns.forEach(function(b,j){b.disabled=true;var inA=A.indexOf(j)>=0,inU=U.indexOf(j)>=0;
+        b.className='opt'+(inA&&inU?' right':(inU?' wrong':(inA?(multi?' miss':' right'):'')))});
+      if(sub)sub.hidden=true;
+      var good=ok(q,ans), lab=A.map(function(x){return L[x]}).join(', ');
+      var h=good?'<span class="v" style="color:var(--ok)">答啱！</span>':'<span class="v" style="color:var(--bad)">答錯。</span>';
+      if(multi){var p=0;U.forEach(function(x){p+=A.indexOf(x)>=0?1:-1});h+=' <span style="color:var(--mut)">（期中計分法：'+Math.max(0,p)+' / '+A.length+'）</span>'}
+      h+='<span class="h">答案：'+lab+'</span>'+(q.why||'');
+      if(q.ox){h+='<span class="h">逐個選項</span><ul>'+q.ox.map(function(x,j){return '<li><b>'+L[j]+' '+(A.indexOf(j)>=0?'✓':'✗')+'</b> '+x+'</li>'}).join('')+'</ul>'}
+      if(q.kw)h+='<span class="h">關鍵詞</span>'+q.kw;
+      if(q.trap)h+='<span class="h">易錯</span>'+q.trap;
+      if(q.long)h+='<span class="h">變長題點答</span>'+q.long;
+      ex.innerHTML=h;ex.hidden=false;tex(ex)}
+    d._show=show;show();box.appendChild(d);
+  });
+  rs.onclick=function(){st={};box.querySelectorAll('.mq').forEach(function(d){d._show()});score()};
+  score();
+});
+// fill-in blanks
+function norm(s){return s.replace(/[“”"]/g,"'").replace(/[‘’]/g,"'").replace(/[⟨〈]/g,'<').replace(/[⟩〉]/g,'>').replace(/\s+/g,'').toLowerCase()}
+document.querySelectorAll('input.blank').forEach(function(inp){var alts=inp.dataset.ans.split('§');var w=Math.max.apply(null,alts.map(function(a){return a.length}));inp.style.width=Math.min(Math.max(w,3)+2,30)+'ch';inp.setAttribute('autocomplete','off');inp.setAttribute('spellcheck','false');inp.addEventListener('input',function(){inp.classList.remove('ok','bad','shown')})});
+document.querySelectorAll('.fill').forEach(function(box){var inputs=box.querySelectorAll('input.blank');var msg=box.querySelector('.fillmsg');
+ box.querySelector('[data-check]').addEventListener('click',function(){var r=0;inputs.forEach(function(inp){var v=norm(inp.value);var ok=inp.dataset.ans.split('§').some(function(a){return norm(a)===v});inp.classList.remove('ok','bad','shown');inp.classList.add(ok?'ok':'bad');if(ok)r++});msg.textContent='答啱 '+r+' / '+inputs.length+(r===inputs.length?'，全對！':'：紅色格再諗下，或者撳「顯示答案」。')});
+ box.querySelector('[data-show]').addEventListener('click',function(){inputs.forEach(function(inp){inp.value=inp.dataset.ans.split('§')[0];inp.classList.remove('ok','bad');inp.classList.add('shown')});msg.textContent='已填入答案（虛線格）。'});
+ box.querySelector('[data-clear]').addEventListener('click',function(){inputs.forEach(function(inp){inp.value='';inp.classList.remove('ok','bad','shown')});msg.textContent=''})});
+// stacked tables on phones: label cells with their column header
+document.querySelectorAll('table.stack').forEach(function(t){var hs=[].map.call(t.querySelectorAll('tr:first-child th'),function(h){return h.textContent});
+ t.querySelectorAll('tr').forEach(function(r,i){if(i===0)return;[].forEach.call(r.children,function(c,j){if(hs[j])c.setAttribute('data-label',hs[j])})})});
+// screenshot lightbox
+var lb=document.createElement('div');lb.id='lb';lb.innerHTML='<span class="x">✕ 撳任何位置關閉</span><img alt="">';document.body.appendChild(lb);
+lb.onclick=function(){lb.classList.remove('on')};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on')});
+document.querySelectorAll('details.shot img').forEach(function(im){im.addEventListener('click',function(){lb.querySelector('img').src=im.src;lb.querySelector('img').alt=im.alt;lb.classList.add('on')})});
+// progress panel (index)
+var pp=document.getElementById('progress');
+if(pp){var pages=JSON.parse(pp.dataset.pages);var html='';
+  pages.forEach(function(p){var n=0,m=0,a=0,c=0;
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+      if(k.indexOf('done:'+p[0]+':')===0&&ld(k,false))n++;
+      if(k.indexOf('mcqsum:'+p[0]+':')===0){var s=ld(k,{});a+=s.a||0;c+=s.c||0;m+=s.n||0}}
+    html+='<div class="row"><a href="'+p[0]+'">'+p[1]+'</a><span>'+(m||n?'溫完 '+n+' 部分 · MC '+a+'/'+m+'（啱 '+c+'）':'未開始')+'</span></div>'});
+  pp.innerHTML=html}
+})();
+</script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false})"></script></body></html>

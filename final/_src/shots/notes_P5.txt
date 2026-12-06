@@ -1,0 +1,148 @@
+L6|2|What is a Cluster?
+Cluster：同組互相相似、同其他組唔相似嘅 objects。
+Clustering 係 unsupervised learning：冇預先定義嘅 classes。
+用途：stand-alone tool 了解分佈，或者其他算法嘅 preprocessing step。
+L6|3|General Applications of Clustering
+Spatial data analysis：GIS thematic maps、spatial clusters。
+Image processing（例如用膚色 pixels 做 face detection）。
+Market research（客戶分群）、WWW（document classification、weblog access patterns）。
+L6|4|Specific Examples
+Marketing：搵客戶群再做 targeted marketing。
+Land use、insurance（高 claim 嘅保單持有人）、city planning（按屋型、價值、位置分組）。
+L6|5|What is Good Clustering?
+好嘅 clustering：intra-class similarity 高、inter-class similarity 低。
+品質取決於 similarity measure 同實作，以及能否發現 hidden patterns。
+量度：NMI、Rand Index（同 ground truth 比較）。
+L6|6|Requirements of Clustering
+Scalability、處理唔同 attribute types、任意形狀。
+少 domain knowledge、處理 noise／outliers、唔受 input 次序影響。
+高維、user constraints、interpretability。
+L6|8|Data Structures
+Data matrix：n objects × p variables。
+Dissimilarity matrix：n × n 下三角，d(i, j)，對角線 0。
+L6|9|Measure the Quality of Clustering
+Similarity 用 distance function d(i, j) 表達；另有 quality function 量度 cluster 好壞。
+Interval、binary、categorical、ordinal 用唔同 distance；可以加 weights。
+「幾似先算似」好主觀。
+L6|10|Minkowski / Manhattan distance
+Minkowski：d = (Σ|x_if − x_jf|^q)^(1/q)，q 係正整數（L_q norm）。
+q = 1：Manhattan（city block），L₁ norm。
+L6|11|Euclidean distance 同性質
+q = 2：Euclidean（L₂ norm），即畢氏定理。
+性質：d ≥ 0、d(i,i) = 0、對稱、三角不等式。
+亦可以用 weighted distance、Pearson correlation。
+L6|12|Distance Measure for Binary Variables
+Contingency table：a（1–1）、b（1–0）、c（0–1）、d（0–0）。
+Symmetric：simple matching d = (b + c)/(a + b + c + d)。
+Asymmetric：Jaccard d = (b + c)/(a + b + c)，唔計 0–0。
+L6|13|Asymmetric Binary Attributes
+Asymmetric：「1」罕有而重要（例如罕見病 test positive）。
+Symmetric：兩個狀態一樣重要（gender）。
+例：兩個客都冇買某芝士（0–0）唔代表口味相似；兩份文件都有「quantum」先有意義。
+L6|14|Jaccard 例子
+Gender symmetric → 剔走；Y、P = 1，N = 0。
+d(Jack, Mary) = (0 + 1)/(2 + 0 + 1) = 0.33；d(Jack, Jim) = 0.67；d(Jim, Mary) = 0.75。
+只用 asymmetric variables。
+L6|15|Nominal / Categorical Variables
+Method 1：simple matching d = (p − m)/p。
+Method 2：每個 nominal state 變一個 binary variable（one-hot encoding）。
+L6|16|Transactional Data
+Sim(T₁, T₂) = |T₁ ∩ T₂| / |T₁ ∪ T₂|。
+例：{A,B,C} 同 {C,D,E} → 1/5。
+L6|18|Major Clustering Approaches
+Partitioning 同 hierarchical 最常用。
+Density-based（connectivity、density）、grid-based（多層 granularity）、model-based（每 cluster 假設一個 model）。
+L6|19|Partitioning Algorithms
+將 n objects 分成 k clusters，優化某個 criterion。
+Global optimum 要窮舉（n 大唔可能）→ heuristic：k-means（center）、k-medoids／PAM（真實 object）。
+L6|20|K-Means 四步
+1 Initialization：分成 k 個非空子集。
+2 Mean-op：計 centroid；3 Nearest_Centroid-op：每點分去最近 seed。
+4 返去 step 2，冇新 assignment 就停。
+L6|21|K-Means 例子
+Step 1 初始分組 → step 2 計紅色 centroids。
+Step 3 重新分配 → step 4 再計 centroids，直到唔變。
+L6|22|Noisy / outlier 點
+加入 (100, 5) 後，dark-blue centroid 被拉去 (25.4, 4.4)。
+Cyan centroid (3.7, 5.2) 唔變 → 新 clusters 會好奇怪：k-means 怕 outlier。
+L6|23|Comments on K-Means
+優點：O(tkn)，k、t ≪ n；通常停喺 local optimum（global 可用 annealing、GA）。
+缺點：要有 mean、要預先定 k、怕 noise／outliers、只搵到 convex（球形）clusters。
+L6|24|Variations of K-Means
+初始化、dissimilarity、計 mean 方法唔同。
+k-modes：用 modes、新 dissimilarity、frequency-based 更新；k-prototype：混合數字同類別。
+L6|25|K-Medoids（PAM）
+用真實 object（medoid）代表 cluster。
+PAM 由初始 medoids 開始，逐個換 non-medoid，總距離改善就換；細 data 好用，大 data 唔 scale。
+改良：CLARA、CLARANS。
+L6|26|CLARA
+抽多個 samples，每個做 PAM，輸出最好嘅。
+優點：處理更大 data；弱點：效率視乎 sample size，sample 有 bias 就唔代表全體。
+L6|28|Hierarchical Clustering Methods
+由「全部一組」到「n 組各一個」嘅一連串 partitioning。
+兩種：agglomerative（AGNES）、divisive（DIANA）；結果畫 dendrogram。
+L6|29|Agglomerative vs Divisive
+用 distance matrix；唔使 k，但要 termination condition。
+AGNES：step 0 → 4 由 a、b、c、d、e 合併到 abcde；DIANA 相反方向。
+L6|30|AGNES
+Kaufmann & Rousseeuw（1990）；用 single-link 同 dissimilarity matrix。
+合併最唔相似度最細嘅 nodes，non-descending 咁做，最後全部一組。
+L6|31|Single Linkage Method
+開始：每 cluster 一個 individual。
+Step 1：搵最近兩個 clusters 合併；step 2：剩一個就停。
+Single link ＝ nearest neighbour：cluster 距離 ＝ 最近一對。
+L6|32|Complete Linkage and others
+Complete link ＝ furthest neighbour：最遠一對。
+Group-average：所有對平均；centroid：兩個 mean vectors 嘅距離。
+L6|33|Single Linkage 例子（D₁ → D₂）
+D₁ 最細 d(1,2) = 2 → (12)。
+d((12),3) = min(6,5) = 5、d((12),4) = 9、d((12),5) = 8 → D₂。
+L6|34|Single Linkage 例子（續）
+D₂ 最細 d(4,5) = 3 → (45)；d((45),3) = min(4,5) = 4、d((12),(45)) = 8。
+之後 3 併入 (45) @ 4，最後全部 @ 5；右下係 dendrogram（P₁ → P₅）。
+L6|35|Dendrogram
+Nested partitions 嘅樹。
+喺想要嘅高度切一刀，每個 connected component ＝ 一個 cluster（例如紅線 → 3 clusters）。
+L6|36|DIANA
+同 AGNES 相反次序。
+最後每個 object 自成一個 cluster。
+L6|37|Weakness of Agglomerative Methods
+最少 O(n²)；合併咗唔可以 undo。
+偏好球形；要 cut dendrogram 先得 partition。
+決定 cluster 數難：可以睇 fusion level 嘅大跳。
+L6|38|Choosing k
+按應用定（例如 image quantization）。
+降維後畫圖、incremental 加到 elbow、人手檢查意義。
+L6|39|Take-home Messages
+冇 class label → unsupervised。
+一定要有 similarity／distance 嘅定義，實際上最難就係呢步。
+Clustering 可以幫 classification／regression。
+PP25|4|2025 B3：14 點 k-means ＋ DBSCAN
+(a) k = 2，seeds ＝ point 10、12，描述分配並數值 show point 2、4（6 分）。
+(b) k = 14：咩 initialization 一個 iteration 就停（2 分）。
+(c) DBSCAN 部分見 P6。
+T5A|1|T5 Q1：k-means 對 initialization 敏感
+左：均勻散佈；右：4 團 data；k = 4。
+紅 X 係 learned centroids：initial 位置唔同，結果唔同（右下兩個 seed 喺同一團 → 分錯）。
+T5A|2|T5 Q2：Jaccard ＋ single link
+Gender symmetric 剔走；Jaccard matrix：Jack–Mary 0.33、Jim–Elaine 0.5、Nick 全部 1。
+先併 Jack & Mary；之後 J&M、Jim、Elaine @ 0.5；Nick 最後。
+(c) 兩組：{Jack, Mary, Jim, Elaine}、{Nick}；三組唔合理。
+T5A|3|T5 Q3：Simple matching ＋ single link
+Keywords 當 symmetric binary（有 = 1）。
+P200–P400 同 P300–P500 都係 0.33 → 先合併。
+之後 0.5 打和：C1–C2 或 C1–P100；最後合晒。
+Q4|1|Quiz 4 Q1：k-means
+True：k-means 比 hierarchical 快（hierarchical O(n²) 或以上）。
+False：唔受 initialization／k 影響、增大 k 就捉到 non-convex。
+「對 input 次序敏感」有爭議，兩個答案都俾分。
+Q4|2|Quiz 4 Q2：Hierarchical clustering
+True：single link 可以捉長條、chain-like clusters。
+False：速度唔取決於 cluster 數；single 同 complete 複雜度一樣；唔使預先定 k；complete link 捉唔到同心圓。
+PP23|5|2023 B3：社交網絡 dissimilarity matrix
+Fig. 3 adjacency matrix：每行 ＝ 一個 user 嘅 friends。
+Fig. 4：d(i, j) ＝ 兩行唔同嘅位置數（Hamming），例如 D–E = 6。
+後半要設計 DBSCAN 嘅 ε、MinPts（P6）。
+PP22|5|2022 Q3：1000 隻股 time series
+(a) Clustering：要唔要 normalize？用 20 年啱唔啱？intra-stock clustering？
+(b) Classification 部分；詳細答案見 P7。

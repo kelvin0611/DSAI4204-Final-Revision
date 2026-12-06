@@ -1,0 +1,430 @@
+<h1>P8 · Data Warehouse：Star schema、Data cube 同 OLAP（DW1 + DW2）</h1>
+<p class="sub"><span class="tag t-must">年年必考</span> Final Section B4 後半（約 12 分）：設計 star schema、列 measures、講 OLAP 操作；2022 Q5（15 分）全條 DW · 對應 Data Warehouse 1、2、FAQ-DW、Quiz 5 Q2–Q3、2022 Q5、2023 B4(c)(d)、2024 B4(b)、2025 B4(b)</p>
+<ul class="toc">
+<li><a href="#exam">一、點考</a></li><li><a href="#notes">二、筆記：由零講起</a></li>
+<li><a href="#demo">三、完整示範：2025 B4(b)</a></li><li><a href="#past">四、Past paper 全答</a></li>
+<li><a href="#drill">五、Drill：預測／變體題</a></li><li><a href="#fill">六、填充／互動表</a></li>
+<li><a href="#mcq">七、T/F + MC</a></li><li><a href="#short">八、短答題</a></li><li><a href="#faq">九、常見疑問</a></li></ul>
+
+<h2 id="exam">一、點考</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li><b>Star schema</b>：中間一個 <b>fact table</b>（foreign keys ＋ <b>measures</b>），四周 <b>dimension tables</b>（每個有 primary key 同描述 attributes，通常有 hierarchy）。</li>
+<li>Measures 要係<b>數字、可以 aggregate</b>（dollars_sold、units_sold、distance、count）；dimensions 係「按咩睇」（time、product、location、customer）。</li>
+<li>OLAP：<b>roll-up</b>（向上 summarize／減 dimension）、<b>drill-down</b>（向下細分／加 dimension）、<b>slice</b>（一個 dimension 定一個值 → 少一維）、<b>dice</b>（多個 dimensions 揀範圍 → sub-cube）、<b>pivot</b>（轉 axes）。</li>
+<li>n 個 dimensions（冇 hierarchy）有 \(2^n\) 個 cuboids；最底 base cuboid（n-D），最頂 apex cuboid（0-D，全部總和）。</li>
+<li>DW 定義：subject-oriented、integrated、time-variant、nonvolatile（Inmon）。</li></ul></div>
+
+<h3>歷年題目／分數</h3>
+<div class="tw"><table class="stack"><tr><th>卷</th><th>題目（點樣問）</th><th>分數</th></tr>
+<tr><td>2025 B4(b)</td><td>Taxi GPS（Taxi_ID、Timestamp、Lat、Lon、Speed、Engine_Status）：(i) star schema：3 個 dimension tables ＋ ≥ 2 個 measures 並解釋 (ii) 三個分析要用咩 OLAP：月 → 週、只睇 region X 嘅 2-D data、City × Quarter 換成 Quarter × City</td><td>6+6 = 12</td></tr>
+<tr><td>2024 B4(b)</td><td>網購（customer、product、seller、time 四個 dimensions；dollar_sold、unit_sold、average_rating）：(i) star schema，每個 dimension ≥ 4 attributes (ii) 2 個 queries (iii) 由 apex cuboid 開始要咩 OLAP</td><td>8+4+3 = 15</td></tr>
+<tr><td>2023 B4(c)(d)</td><td>醫療：(c) 3D data cube，描述 3 個 dimension tables 同 fact table (d) roll-up、drill-down 點答一個 query</td><td>8+4 = 12</td></tr>
+<tr><td>2022 Q5</td><td>股票 time series：(a) data cleaning tasks (b) 3D cube ＋ 3 個 dimension tables (c) roll-up／drill-down (d) 一個 enquiry 例子</td><td>4+4+4+3 = 15</td></tr>
+<tr><td>Quiz 5 Q2–Q3</td><td>OLAP 操作定義；star／snowflake／galaxy 比較</td><td>2</td></tr></table></div>
+
+<h3>答題步驟（star schema 題）</h3>
+<ol class="steps">
+<li><b>搵 business process 同 grain</b>：fact table 一行代表咩（一次交易？一程 trip？一日一隻股？）。</li>
+<li><b>Dimensions</b>：題目講「analyse over …」嘅嘢 ＝ dimensions（time、location、product、customer…）。每個 dimension table 寫 <b>key ＋ ≥ 4 個 attributes</b>，盡量包埋 hierarchy（day → month → quarter → year；street → city → region）。</li>
+<li><b>Fact table</b>：每個 dimension 一個 foreign key ＋ measures（數字）。</li>
+<li><b>畫圖</b>：fact 喺中間，箭咀指去 dimensions；標明 PK／FK、measures。</li>
+<li><b>解釋 measures</b>：點樣由 raw data 計出嚟、點樣支持 business goal。</li></ol>
+<div class="warn"><b>年年有人中伏</b><ul>
+<li>將描述性 attribute（例如 seller reputation）放入 fact table —— 應該放 dimension。</li>
+<li>Slice 係<b>一個</b> dimension 揀<b>一個</b>值；揀多個 dimensions／範圍係 dice（Quiz 5 Q2）。</li>
+<li>Average 係 algebraic measure：fact 最好存 sum 同 count，roll-up 時先除（唔可以將平均數再平均）。</li></ul></div>
+
+<h2 id="notes">二、筆記：由零講起</h2>
+<div class="key"><b>一分鐘重點</b><ul>
+<li>Data warehouse ＝ 同 operational DB 分開、專門俾決策用嘅 historical、integrated data。</li>
+<li>Multidimensional data model：data cube ＝ dimensions ＋ measures；用 star／snowflake／fact constellation 建模。</li>
+<li>用 OLAP 操作喺唔同層次、唔同角度睇 data。</li></ul></div>
+
+<div class="concept" id="c1">
+<h3>1. 點解要 data warehouse</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Data 散落喺好多唔同系統（heterogeneous、vertical stove pipes），搵唔到、攞唔到、睇唔明、用唔到；DW 將佢哋整合成一個可靠嘅決策支援來源。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>決策者想問：邊啲客 margin 最高？新產品對收入有咩影響？邊啲客最可能流失？</li>
+<li>問題根源：heterogeneous information sources（唔同 interface、data representation、重複同不一致嘅資訊）。</li>
+<li>DW 好處：consolidation of information、改善 query performance、將決策支援同 operational systems 分開、係 data mining／OLAP／reporting 嘅基礎。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 3：Data, Data everywhere, yet …</summary><figure><img src="img/DW1/p3.jpg" loading="lazy" alt="Data Warehouse 1 slide 3"><ul><li>搵唔到 data（散落網絡、好多版本）；攞唔到（要專家）。</li><li>睇唔明（冇 documentation）；用唔到（結果出人意表、要轉格式）。</li><li>即係 DW 要解決嘅問題。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 4：What do decision makers typically look for?</summary><figure><img src="img/DW1/p4.jpg" loading="lazy" alt="Data Warehouse 1 slide 4"><ul><li>DoorDash 同 Deliveroo 最多人叫嘅食物排名圖。</li><li>決策者想要嘅係呢類 summarized、跨時間比較嘅資訊（例如 2013 vs 2023）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 5：Why Data Warehousing?</summary><figure><img src="img/DW1/p5.jpg" loading="lazy" alt="Data Warehouse 1 slide 5"><ul><li>決策者嘅問題：邊啲客 margin 最高？最有效分銷渠道？邊個推廣影響收入最大？</li><li>邊啲客最可能流失？新產品對收入同 margin 有咩影響？</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 6：Why Do We Need Data Warehouses?</summary><figure><img src="img/DW1/p6.jpg" loading="lazy" alt="Data Warehouse 1 slide 6"><ul><li>Consolidation of information resources；improved query performance。</li><li>將 research／decision support 同 operational systems 分開。</li><li>係 data mining、visualization、advanced reporting 同 OLAP tools 嘅基礎。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 7：Root of the Problem: Heterogeneous Information Sources</summary><figure><img src="img/DW1/p7.jpg" loading="lazy" alt="Data Warehouse 1 slide 7"><ul><li>Personal DBs、scientific DBs、digital libraries、WWW……</li><li>Different interfaces、different data representations、duplicate and inconsistent information。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 8：Additional Problem: Data Management in Large Enterprises</summary><figure><img src="img/DW1/p8.jpg" loading="lazy" alt="Data Warehouse 1 slide 8"><ul><li>Vertical fragmentation（vertical stove pipes）：sales、finance、manufacturing 各自一套系統。</li><li>係 application（user）-driven development 嘅結果，系統之間難共享。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c2">
+<h3>2. DW 定義：四個特性（Inmon）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">"A data warehouse is a <b>subject-oriented, integrated, time-variant, and nonvolatile</b> collection of data in support of management's decision-making process."</p>
+<div class="tw"><table><tr><th>特性</th><th>意思</th></tr>
+<tr><td>Subject-oriented</td><td>圍繞主題（customer、product、sales）組織；只放決策有用嘅 data，唔係日常交易細節</td></tr>
+<tr><td>Integrated</td><td>由多個 heterogeneous sources 整合；經過 cleaning、統一 naming、encoding、單位（例如酒店價錢嘅貨幣、稅、包唔包早餐）</td></tr>
+<tr><td>Time-variant</td><td>時間跨度長（過去 5–10 年）；每個 key 都隱含或明示時間元素</td></tr>
+<tr><td>Nonvolatile</td><td>物理上同 operational 分開；唔會 update，只有 initial loading 同 access；唔使 transaction、recovery、concurrency control</td></tr></table></div>
+<p>DW 係一個 environment／ecosystem（多種技術、流程、架構），唔係一件現成軟件。</p>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 9：What is a Data Warehouse?</summary><figure><img src="img/DW1/p9.jpg" loading="lazy" alt="Data Warehouse 1 slide 9"><ul><li>同 operational DB 分開維護嘅 decision support database；提供 consolidated、historical data。</li><li>Inmon 定義：subject-oriented、integrated、time-variant、nonvolatile collection of data in support of management's decision-making。</li><li>Data warehousing ＝ 建同用 DW 嘅過程。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 10：What is a Data Warehouse?（cont.）</summary><figure><img src="img/DW1/p10.jpg" loading="lazy" alt="Data Warehouse 1 slide 10"><ul><li>DW 係 environment／platform，唔係單一產品：多種技術、流程、架構嘅 ecosystem。</li><li>Data 散落唔同 DB，要 DW 先有完整資訊；目標係整合 operational DBs 作策略性使用。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 11：What is a Data Warehouse Used for?（1）</summary><figure><img src="img/DW1/p11.jpg" loading="lazy" alt="Data Warehouse 1 slide 11"><ul><li>中央「store」：entities、concepts、metadata、historical information。</li><li>用嚟做 validation、complex mining、analysis、prediction；亦係 data governance 嘅基礎。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 12：What is a Data Warehouse Used for?（2）</summary><figure><img src="img/DW1/p12.jpg" loading="lazy" alt="Data Warehouse 1 slide 12"><ul><li>Knowledge discovery：consolidated reports、relationships、data mining（銀行信貸風險、保險欺詐）。</li><li>OLAP vs OLTP：OLTP 處理日常運作，各系統獨立設計，難共享資訊。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 13：Data Warehouse Usage Examples</summary><figure><img src="img/DW1/p13.jpg" loading="lazy" alt="Data Warehouse 1 slide 13"><ul><li>Investment／insurance：分析客戶同市場趨勢。</li><li>Retail：追蹤貨品、定價政策、購買趨勢；healthcare：治療報告、同保險公司分享。</li><li>Airline：crew assignment、route profitability、frequent flyer promotions。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 14：Data Warehouse Use Cases（圖）</summary><figure><img src="img/DW1/p14.jpg" loading="lazy" alt="Data Warehouse 1 slide 14"><ul><li>12 個 use cases：regulatory compliance、supply chain、predictive analytics、marketing、banking、healthcare、e-commerce、HR、manufacturing、education 等。</li><li>唔使背，知道 DW 幾乎每個行業都用得就夠（短答可以舉一兩個例）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 15：Subject-Oriented</summary><figure><img src="img/DW1/p15.jpg" loading="lazy" alt="Data Warehouse 1 slide 15"><ul><li>圍繞主題組織：customer、product、sales。</li><li>專注決策者嘅 modeling 同 analysis，唔係日常交易處理。</li><li>排除對決策冇用嘅 data，提供簡潔視圖。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 16：Integrated</summary><figure><img src="img/DW1/p16.jpg" loading="lazy" alt="Data Warehouse 1 slide 16"><ul><li>由多個 heterogeneous sources 建成：relational DBs、flat files、online transaction records。</li><li>用 data cleaning 同 integration：統一 naming、encoding、attribute measures（例如酒店價錢：貨幣、稅、早餐）。</li><li>Data 入 DW 時會轉換。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 17：Integrated（cont.）圖</summary><figure><img src="img/DW1/p17.jpg" loading="lazy" alt="Data Warehouse 1 slide 17"><ul><li>Operational environment：savings、current accounts、personal loans 各有自己 application 同 DB。</li><li>Decision support environment：DW 以 subject = customer 整合，冇 application flavor。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 18：Time Variant</summary><figure><img src="img/DW1/p18.jpg" loading="lazy" alt="Data Warehouse 1 slide 18"><ul><li>DW 時間跨度遠長過 operational systems（過去 5–10 年 vs 現值）。</li><li>DW 每個 key structure 都有時間元素（明示或隱含）；operational key 未必有。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 19：Nonvolatile</summary><figure><img src="img/DW1/p19.jpg" loading="lazy" alt="Data Warehouse 1 slide 19"><ul><li>物理上分開儲存，由 operational 環境轉換而來。</li><li>DW 唔會有 operational update；唔需要 transaction processing、recovery、concurrency control。</li><li>只需要兩種操作：initial loading of data 同 access of data。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c3">
+<h3>3. OLTP vs OLAP；點解要分開</h3>
+<span class="lab one">一句講完</span>
+<p class="one">OLTP 處理日常交易（operational DB），OLAP 做分析決策（DW）；兩者 workload、data、設計完全唔同，所以分開。</p>
+<div class="tw"><table><tr><th></th><th>OLTP</th><th>OLAP</th></tr>
+<tr><td>Users</td><td>Clerk、IT professional</td><td>Knowledge worker</td></tr>
+<tr><td>Function</td><td>Day-to-day operations</td><td>Decision support</td></tr>
+<tr><td>DB design</td><td>Application-oriented（ER）</td><td>Subject-oriented（star）</td></tr>
+<tr><td>Data</td><td>Current、detailed、isolated</td><td>Historical、summarized、multidimensional、integrated</td></tr>
+<tr><td>Access</td><td>Read/write、short transactions</td><td>Read-only、complex queries、lots of scans</td></tr>
+<tr><td>Records accessed／users</td><td>Tens／thousands</td><td>Millions／hundreds</td></tr>
+<tr><td>DB size</td><td>100 MB–GB</td><td>100 GB–TB</td></tr>
+<tr><td>Metric</td><td>Transaction throughput</td><td>Query throughput、response</td></tr></table></div>
+<span class="lab why">點解分開</span>
+<ul><li>兩邊都要高效能：DBMS tuned for OLTP（indexing、concurrency、recovery）；DW tuned for OLAP（complex queries、multidimensional view）。</li>
+<li>唔同 data：decision support 要 historical data（operational DB 冇）、要 consolidation、要 data quality（唔同 source 嘅 representation 要統一）。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 20：History of Data Warehouse</summary><figure><img src="img/DW1/p20.jpg" loading="lazy" alt="Data Warehouse 1 slide 20"><ul><li>1960s PCs／spreadsheets → relational DBs → company DWs → Inmon "Building the DW"（1992）。</li><li>1990s data revolution、DW conferences、vendor frameworks → information-based management。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 21：Data Warehouse vs. Operational DBMS</summary><figure><img src="img/DW1/p21.jpg" loading="lazy" alt="Data Warehouse 1 slide 21"><ul><li>OLTP：傳統 relational DBMS 嘅主要工作（購買、存貨、銀行、payroll 等日常運作）。</li><li>OLAP：DW 嘅主要工作（分析同決策）。</li><li>分別：customer vs market；current detailed vs historical consolidated；ER vs star；update vs read-only complex queries。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 22：OLTP vs. OLAP（表）</summary><figure><img src="img/DW1/p22.jpg" loading="lazy" alt="Data Warehouse 1 slide 22"><ul><li>Users：clerk vs knowledge worker；function：day-to-day vs decision support；design：application- vs subject-oriented。</li><li>Data：current、isolated vs historical、summarized、multidimensional；access：read/write vs lots of scans。</li><li>#records：tens vs millions；DB size：100MB–GB vs 100GB–TB；metric：transaction vs query throughput。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 23：Why a Separate Data Warehouse?</summary><figure><img src="img/DW1/p23.jpg" loading="lazy" alt="Data Warehouse 1 slide 23"><ul><li>兩邊都要高效能：DBMS tuned for OLTP；warehouse tuned for OLAP。</li><li>唔同功能同 data：missing data（historical）、data consolidation、data quality。</li><li>註：而家都有系統直接喺 relational DB 做 OLAP。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c4">
+<h3>4. Data cube 同 lattice of cuboids</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Data cube 用多個 dimensions 睇一個 measure；每揀一組 dimensions 做 group-by 就係一個 cuboid，全部 cuboids 砌成一個 lattice。</p>
+<span class="lab">一分鐘重點</span>
+<ul><li>Dimension tables（item、time）＋ fact table（measures 如 dollars_sold 同 keys）。</li>
+<li>n-D <b>base cuboid</b>：最細層次；0-D <b>apex cuboid</b>：全部加埋（all）。</li>
+<li>n 個 dimensions（冇 hierarchy）→ \(2^n\) 個 cuboids；有 hierarchy 時 \(\prod_i (L_i + 1)\)（\(L_i\) ＝ 第 i 個 dimension 嘅層數，+1 係 "all"）。</li></ul>
+<span class="lab pic">圖解（3-D：product、date、country）</span>
+<figure class="fig"><svg viewBox="0 0 340 250" role="img" aria-label="lattice">
+<g class="ln"><line x1="170" y1="40" x2="70" y2="95"/><line x1="170" y1="40" x2="170" y2="95"/><line x1="170" y1="40" x2="270" y2="95"/>
+<line x1="70" y1="115" x2="70" y2="165"/><line x1="70" y1="115" x2="170" y2="165"/><line x1="170" y1="115" x2="70" y2="165"/><line x1="170" y1="115" x2="270" y2="165"/><line x1="270" y1="115" x2="170" y2="165"/><line x1="270" y1="115" x2="270" y2="165"/>
+<line x1="70" y1="185" x2="170" y2="215"/><line x1="170" y1="185" x2="170" y2="215"/><line x1="270" y1="185" x2="170" y2="215"/></g>
+<rect class="ac" x="140" y="20" width="60" height="22" rx="6"/><text x="170" y="36" text-anchor="middle" class="b" font-size="12">all</text>
+<rect class="hl" x="30" y="95" width="80" height="22" rx="6"/><text x="70" y="111" text-anchor="middle" font-size="12">product</text>
+<rect class="hl" x="130" y="95" width="80" height="22" rx="6"/><text x="170" y="111" text-anchor="middle" font-size="12">date</text>
+<rect class="hl" x="230" y="95" width="80" height="22" rx="6"/><text x="270" y="111" text-anchor="middle" font-size="12">country</text>
+<rect class="bx" x="20" y="165" width="100" height="22" rx="6"/><text x="70" y="181" text-anchor="middle" font-size="11">product,date</text>
+<rect class="bx" x="120" y="165" width="100" height="22" rx="6"/><text x="170" y="181" text-anchor="middle" font-size="11">product,country</text>
+<rect class="bx" x="220" y="165" width="100" height="22" rx="6"/><text x="270" y="181" text-anchor="middle" font-size="11">date,country</text>
+<rect class="wn" x="95" y="215" width="150" height="24" rx="6"/><text x="170" y="231" text-anchor="middle" font-size="11" class="b">product, date, country</text>
+<text x="215" y="36" class="small">0-D apex</text><text x="315" y="111" class="small" text-anchor="end"></text>
+<text x="12" y="88" class="small">1-D</text><text x="12" y="160" class="small">2-D</text><text x="252" y="232" class="small">3-D base</text>
+</svg><figcaption>3 個 dimensions → 2³ = 8 個 cuboids（slide 28）</figcaption></figure>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 25：From Tables and Spreadsheets to Data Cubes</summary><figure><img src="img/DW1/p25.jpg" loading="lazy" alt="Data Warehouse 1 slide 25"><ul><li>DW 基於 multidimensional data model，以 data cube 形式睇 data。</li><li>Dimension tables（item、time）；fact table 有 measures（dollars_sold）同 keys。</li><li>n-D base cube ＝ base cuboid；0-D 最高層 summary ＝ apex cuboid；cuboids 嘅 lattice ＝ data cube。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 26：Cube: A Lattice of Cuboids</summary><figure><img src="img/DW1/p26.jpg" loading="lazy" alt="Data Warehouse 1 slide 26"><ul><li>4 個 dimensions：time、item、location、supplier。</li><li>0-D apex（all）→ 1-D（4 個）→ 2-D（6 個）→ 3-D（4 個）→ 4-D base（1 個）＝ 16 = 2⁴。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 27：A Sample Data Cube for Sales</summary><figure><img src="img/DW1/p27.jpg" loading="lazy" alt="Data Warehouse 1 slide 27"><ul><li>Dimensions：Product（TV、PC、VCR）、Date（1Qtr–4Qtr）、Country（U.S.A、Canada、Mexico）＋ sum。</li><li>標註例子：Q1 TV 喺 USA 嘅總銷售；TV 喺 USA 全年總額；角落 All, All, All ＝ apex。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 28：Cuboids Corresponding to the (Sales) Cube</summary><figure><img src="img/DW1/p28.jpg" loading="lazy" alt="Data Warehouse 1 slide 28"><ul><li>3-D：product、date、country。</li><li>Apex（all）→ 3 個 1-D → 3 個 2-D → base（product, date, country）＝ 8 個 cuboids。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 39：Multidimensional Data</summary><figure><img src="img/DW1/p39.jpg" loading="lazy" alt="Data Warehouse 1 slide 39"><ul><li>Sales volume ＝ function of product、month、region。</li><li>Hierarchical summarization paths：Industry → Category → Product；Region → Country → City → Office；Year → Quarter → Month／Week → Day。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 40：4-D Data Cube 例子</summary><figure><img src="img/DW1/p40.jpg" loading="lazy" alt="Data Warehouse 1 slide 40"><ul><li>Dimensions：time（quarters）、item（types）、location（cities）、supplier（SUP1–SUP3）。</li><li>每個 supplier 一個 3-D cube，measure ＝ dollars_sold（thousands）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 41：3-D Data Cube 例子</summary><figure><img src="img/DW1/p41.jpg" loading="lazy" alt="Data Warehouse 1 slide 41"><ul><li>Time × item × location（Chicago、New York、Toronto、Vancouver）。</li><li>下面 Table 2.3 係同一 data 嘅 3-D 表格寫法（例如 Vancouver Q1 home entertainment 605）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c5">
+<h3>5. Star、snowflake、fact constellation（galaxy）</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Star：一個 fact 加一圈 denormalized dimensions；snowflake：將 dimension 嘅 hierarchy normalize 成細 tables；fact constellation／galaxy：多個 fact tables 共用 dimensions。</p>
+<span class="lab pic">圖解：star schema（slide 30）</span>
+<figure class="fig"><svg viewBox="0 0 340 260" role="img" aria-label="star schema">
+<rect class="ac" x="115" y="80" width="110" height="110" rx="8"/><text x="170" y="98" text-anchor="middle" class="b" font-size="12">Sales fact</text>
+<text x="170" y="116" text-anchor="middle" font-size="11">time_key (FK)</text><text x="170" y="130" text-anchor="middle" font-size="11">item_key (FK)</text><text x="170" y="144" text-anchor="middle" font-size="11">branch_key (FK)</text><text x="170" y="158" text-anchor="middle" font-size="11">location_key (FK)</text>
+<text x="170" y="176" text-anchor="middle" font-size="10" class="tacc">units, dollars_sold</text>
+<rect class="hl" x="5" y="5" width="100" height="70" rx="8"/><text x="55" y="22" text-anchor="middle" class="b" font-size="12">time</text><text x="55" y="40" text-anchor="middle" font-size="10.5">time_key, day</text><text x="55" y="54" text-anchor="middle" font-size="10.5">month, quarter</text><text x="55" y="68" text-anchor="middle" font-size="10.5">year</text>
+<rect class="hl" x="235" y="5" width="100" height="70" rx="8"/><text x="285" y="22" text-anchor="middle" class="b" font-size="12">item</text><text x="285" y="40" text-anchor="middle" font-size="10.5">item_key, name</text><text x="285" y="54" text-anchor="middle" font-size="10.5">brand, type</text><text x="285" y="68" text-anchor="middle" font-size="10.5">supplier_type</text>
+<rect class="hl" x="5" y="185" width="100" height="70" rx="8"/><text x="55" y="202" text-anchor="middle" class="b" font-size="12">branch</text><text x="55" y="220" text-anchor="middle" font-size="10.5">branch_key</text><text x="55" y="234" text-anchor="middle" font-size="10.5">branch_name</text><text x="55" y="248" text-anchor="middle" font-size="10.5">branch_type</text>
+<rect class="hl" x="235" y="185" width="100" height="70" rx="8"/><text x="285" y="202" text-anchor="middle" class="b" font-size="12">location</text><text x="285" y="220" text-anchor="middle" font-size="10.5">location_key, street</text><text x="285" y="234" text-anchor="middle" font-size="10.5">city, province</text><text x="285" y="248" text-anchor="middle" font-size="10.5">country</text>
+<g class="ln" stroke-dasharray="4 3"><line x1="105" y1="60" x2="125" y2="80"/><line x1="235" y1="60" x2="215" y2="80"/><line x1="105" y1="200" x2="125" y2="185"/><line x1="235" y1="200" x2="215" y2="185"/></g>
+</svg><figcaption>Fact table 喺中間：FK ＋ measures；四周 dimension tables</figcaption></figure>
+<div class="tw"><table><tr><th></th><th>Star</th><th>Snowflake</th><th>Fact constellation／galaxy</th></tr>
+<tr><td>結構</td><td>1 fact ＋ denormalized dimensions</td><td>Dimension hierarchy normalized 成多個 tables（location → city table）</td><td>多個 fact tables 共用 dimension tables（sales ＋ shipping）</td></tr>
+<tr><td>好處</td><td>Join 少、query 快、易明</td><td>減 redundancy、省 storage</td><td>模擬複雜企業流程；唔同 aggregation level 可以有自己嘅 fact table</td></tr>
+<tr><td>壞處</td><td>Dimension 有 redundancy</td><td>多 join → query 複雜、慢</td><td>設計複雜、storage 多</td></tr></table></div>
+<span class="lab trap">易錯（Quiz 5 Q3）</span>
+<ul><li>Snowflake normalize 之後 query <b>更複雜</b>（多 JOIN），唔係更簡單。</li>
+<li>Galaxy schema 嘅 fact tables 可以係唔同 granularity（daily vs monthly）。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 29：Conceptual Modeling of Data Warehouses</summary><figure><img src="img/DW1/p29.jpg" loading="lazy" alt="Data Warehouse 1 slide 29"><ul><li>Star schema：中間一個 fact table 連住一組 dimension tables。</li><li>Snowflake schema：將部分 dimensional hierarchy normalize 成細 tables。</li><li>Fact constellations：多個 fact tables 共用 dimension tables（galaxy schema）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 30：Example of Star Schema</summary><figure><img src="img/DW1/p30.jpg" loading="lazy" alt="Data Warehouse 1 slide 30"><ul><li>Sales Fact Table：time_key、item_key、branch_key、location_key ＋ measures units_sold、dollars_sold、avg_sales。</li><li>Dimensions：time（day … year）、item（name、brand、type、supplier_type）、branch、location（street、city、state、country）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 31：Example of Snowflake Schema</summary><figure><img src="img/DW1/p31.jpg" loading="lazy" alt="Data Warehouse 1 slide 31"><ul><li>同一個 sales fact，但 item 拆出 supplier table、location 拆出 city table。</li><li>Normalize 之後減 redundancy，但 query 要多 join。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 32：Example of Fact Constellation</summary><figure><img src="img/DW1/p32.jpg" loading="lazy" alt="Data Warehouse 1 slide 32"><ul><li>兩個 fact tables：Sales 同 Shipping（time_key、item_key、shipper_key、from_location、to_location、dollars_cost、units_shipped）。</li><li>共用 time、item、location dimensions。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 33：Example of Star Schema with Data</summary><figure><img src="img/DW1/p33.jpg" loading="lazy" alt="Data Warehouse 1 slide 33"><ul><li>Product（100 Sweater、110 Shoes、125 Gloves）、Period（001–003, 1999 Q1）、Store（S1–S3）。</li><li>Sales fact 每行：Product_Code、Period_Code、Store_Code、Units_Sold、Dollars_Sold、Dollars_Cost。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 34：Multiple Fact Tables ⇒ Galaxy Schema</summary><figure><img src="img/DW1/p34.jpg" loading="lazy" alt="Data Warehouse 1 slide 34"><ul><li>因為效能或其他原因定義多個 fact tables，例如唔同用戶要唔同 aggregation level。</li><li>每個 aggregation level 一個 fact table 可以提升效能；設計者要權衡 storage 成本。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 35：Star Schema with Two Fact Tables</summary><figure><img src="img/DW1/p35.jpg" loading="lazy" alt="Data Warehouse 1 slide 35"><ul><li>Monthly Sales 同 Daily Sales 兩個 fact tables 共用 Period、Product、Store dimensions。</li><li>即係 galaxy schema 可以有唔同 granularity（Quiz 5 Q3）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 36：Snowflake Schema（解釋）</summary><figure><img src="img/DW1/p36.jpg" loading="lazy" alt="Data Warehouse 1 slide 36"><ul><li>Dimension 有自然 hierarchy（market → state → region → country）。</li><li>兩個選擇：全部放入一個 flat table，或 normalize → snowflake。</li><li>Snowflake ＝ star 嘅擴展版，所有 tables fully normalized。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c6">
+<h3>6. Concept hierarchy</h3>
+<span class="lab one">一句講完</span>
+<p class="one">每個 dimension 可以由細到粗分層：office → city → country → region → all；day → {month → quarter; week} → year。Roll-up／drill-down 就係沿住呢條路行。</p>
+<ul><li><b>Schema hierarchy</b>：由 attributes 嘅關係定（day &lt; month &lt; quarter &lt; year）。</li>
+<li><b>Set-grouping hierarchy</b>：將值分組（price {1..10} &lt; inexpensive）。</li>
+<li>Time 可以有兩條路：day → month → quarter → year，同 day → week → year（week 唔屬於月）。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 37：A Concept Hierarchy: Dimension (location)</summary><figure><img src="img/DW1/p37.jpg" loading="lazy" alt="Data Warehouse 1 slide 37"><ul><li>all → region（Europe、North America）→ country → city → office。</li><li>例子：North_America → Canada → Vancouver → L. Chan、M. Wind。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 38：View of Warehouses and Hierarchies</summary><figure><img src="img/DW1/p38.jpg" loading="lazy" alt="Data Warehouse 1 slide 38"><ul><li>DBMiner 介面截圖：dimensions、measurements、cubes。</li><li>Schema hierarchy：day &lt; {month &lt; quarter; week} &lt; year；set-grouping hierarchy：{1..10} &lt; inexpensive。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c7">
+<h3>7. Measures 三類：distributive、algebraic、holistic</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Distributive 可以分開計再合併（sum、count、min、max）；algebraic 由幾個 distributive 計（avg = sum/count、std dev）；holistic 冇固定大小嘅中間結果（median、mode、rank）。</p>
+<ul><li>影響 roll-up 同 materialized view refresh：distributive 好易 refresh；algebraic 要有齊需要嘅 data；holistic 難，通常要重新計。</li>
+<li>2024 嘅 average_rating 係 algebraic：fact table 存 sum_rating 同 count_rating 先可以正確 roll-up。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 42：Data Cube Measures: Three Categories</summary><figure><img src="img/DW1/p42.jpg" loading="lazy" alt="Data Warehouse 1 slide 42"><ul><li>Distributive：分割計再合併結果一樣（count、sum、min、max）。</li><li>Algebraic：由 M 個 distributive 結果計（avg、min_N、standard_deviation）。</li><li>Holistic：subaggregate 冇固定 storage 上限（median、mode、rank）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c8">
+<h3>8. OLAP operations</h3>
+<span class="lab one">一句講完</span>
+<p class="one">Roll-up 向上 summarize、drill-down 向下細分、slice 一刀切一維、dice 切一個細 sub-cube、pivot 轉角度睇。</p>
+<span class="lab pic">圖解</span>
+<figure class="fig"><svg viewBox="0 0 340 300" role="img" aria-label="OLAP operations">
+<rect class="hl" x="120" y="120" width="100" height="60" rx="6"/><text x="170" y="145" text-anchor="middle" class="b" font-size="12">Cube</text><text x="170" y="163" text-anchor="middle" class="small">city×quarter×item</text>
+<rect class="ac" x="10" y="10" width="140" height="58" rx="6"/><text x="80" y="30" text-anchor="middle" class="b" font-size="12">Roll-up</text><text x="80" y="46" text-anchor="middle" class="small">city → country（上一層）</text><text x="80" y="60" text-anchor="middle" class="small">或刪一個 dimension</text>
+<rect class="bl" x="190" y="10" width="140" height="58" rx="6"/><text x="260" y="30" text-anchor="middle" class="b" font-size="12">Drill-down</text><text x="260" y="46" text-anchor="middle" class="small">quarter → month</text><text x="260" y="60" text-anchor="middle" class="small">或加一個 dimension</text>
+<rect class="wn" x="10" y="230" width="100" height="60" rx="6"/><text x="60" y="250" text-anchor="middle" class="b" font-size="12">Slice</text><text x="60" y="266" text-anchor="middle" class="small">time = Q1</text><text x="60" y="280" text-anchor="middle" class="small">3-D → 2-D</text>
+<rect class="ok" x="120" y="230" width="100" height="60" rx="6"/><text x="170" y="250" text-anchor="middle" class="b" font-size="12">Dice</text><text x="170" y="266" text-anchor="middle" class="small">多個 dimensions</text><text x="170" y="280" text-anchor="middle" class="small">揀值 → sub-cube</text>
+<rect class="gy" x="230" y="230" width="100" height="60" rx="6"/><text x="280" y="250" text-anchor="middle" class="b" font-size="12">Pivot</text><text x="280" y="266" text-anchor="middle" class="small">轉 axes</text><text x="280" y="280" text-anchor="middle" class="small">數值唔變</text>
+<g class="ln"><line x1="140" y1="120" x2="100" y2="68"/><line x1="200" y1="120" x2="240" y2="68"/><line x1="140" y1="180" x2="70" y2="230"/><line x1="170" y1="180" x2="170" y2="230"/><line x1="200" y1="180" x2="270" y2="230"/></g>
+</svg><figcaption>Typical OLAP operations（slide 43–48）</figcaption></figure>
+<div class="tw"><table><tr><th>操作</th><th>定義</th><th>例子</th></tr>
+<tr><td>Roll-up（drill-up）</td><td>Climb up hierarchy 或 dimension reduction；等於 GROUP BY 較高層</td><td>每月 → 每季總和；刪 route dimension</td></tr>
+<tr><td>Drill-down（roll-down）</td><td>反方向：細分到更低層，或加新 dimension；可能要 reach back 去 DW detailed data</td><td>每月 → 每週；加 color 欄</td></tr>
+<tr><td>Slice</td><td>一個 dimension 定一個值 → 少一維（2-D table）</td><td>只睇 Region = Kowloon</td></tr>
+<tr><td>Dice</td><td>兩個或以上 dimensions 揀值／範圍 → sub-cube</td><td>Month = May AND Class IN (Adult, Student) AND Route = S5→S9</td></tr>
+<tr><td>Pivot（rotate）</td><td>轉換 axes 嘅擺位，數值不變</td><td>City × Quarter → Quarter × City</td></tr>
+<tr><td>Drill-across／through</td><td>跨多個 fact tables；穿到 back-end relational tables（SQL）</td><td>—</td></tr></table></div>
+<span class="lab trap">易錯（Quiz 5 Q2）</span>
+<ul><li>Drill-down <b>唔會</b>改 schema 或者幫 fact table 加 attributes，只係沿住現有 hierarchy 或加現有 dimension。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 43：Typical OLAP Operations</summary><figure><img src="img/DW1/p43.jpg" loading="lazy" alt="Data Warehouse 1 slide 43"><ul><li>Roll up：climb hierarchy 或 dimension reduction；drill down：反方向或加新 dimensions。</li><li>Slice and dice：project and select；pivot：rotate，3D 變一系列 2D。</li><li>Drill across（跨 fact tables）、drill through（落到 back-end relational tables，SQL）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 44：Typical OLAP Operations（圖）</summary><figure><img src="img/DW1/p44.jpg" loading="lazy" alt="Data Warehouse 1 slide 44"><ul><li>中間 cube（location cities × time quarters × item types）。</li><li>Roll-up on location（city → country）；drill-down on time（quarter → month）。</li><li>Slice time = Q1；dice（Toronto／Vancouver、Q1／Q2、home entertainment／computer）；pivot 轉軸。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 45：Roll-up Operation</summary><figure><img src="img/DW1/p45.jpg" loading="lazy" alt="Data Warehouse 1 slide 45"><ul><li>對一個或多個 dimensions 做更高層 aggregation。</li><li>等於用 attribute hierarchy 做 GROUP BY；亦可以理解為減少 dimensions。</li><li>被省略嘅 dimension 唔再分開計 measure。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 46：Drill Down Operation</summary><figure><img src="img/DW1/p46.jpg" loading="lazy" alt="Data Warehouse 1 slide 46"><ul><li>睇更細層次：例如紙巾三種 package size 嘅總銷售 → 再按顏色分。</li><li>等於喺報表加一欄（color column）。</li><li>可能要 OLAP tool reach back 去 DW（甚至 operational data）攞 detailed data。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 47：Slicing and Dicing a Cube</summary><figure><img src="img/DW1/p47.jpg" loading="lazy" alt="Data Warehouse 1 slide 47"><ul><li>Slicing 產生簡單 2-D table／view（例如 product = shoes）。</li><li>Slice-and-dice：喺部分 dimensions 上 project，並揀被捨棄 dimensions 嘅某些值。</li><li>Pivoting：轉換視角，例如由「同月每間店賣幾多鞋」嘅角度睇。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 48：OLAP Slice 同 Dice（圖）</summary><figure><img src="img/DW1/p48.jpg" loading="lazy" alt="Data Warehouse 1 slide 48"><ul><li>Slice：一個 dimension 固定一個值，令多維資訊可以用 2-D spreadsheet 顯示（綠色一片）。</li><li>Dice：由主 cube 切出一個細 sub-cube（紫色）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 49：Browsing a Data Cube</summary><figure><img src="img/DW1/p49.jpg" loading="lazy" alt="Data Warehouse 1 slide 49"><ul><li>3-D 圖（location、product、revenue），方塊大細代表數值。</li><li>Visualization、OLAP capabilities、interactive manipulation。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 1 slide 50：Connective Summary</summary><figure><img src="img/DW1/p50.jpg" loading="lazy" alt="Data Warehouse 1 slide 50"><ul><li>Why DW：將散落嘅 business data 集中做單一可靠來源，加快 data-driven 決策。</li><li>What：多種技術流程嘅 ecosystem；multi-dimensional model：data cube（dimensions + measures）。</li><li>Star、snowflake、fact constellations；OLAP：drilling、rolling、slicing、dicing、pivoting。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c9">
+<h3>9. DW 類型、架構、ETL、metadata</h3>
+<span class="lab one">一句講完</span>
+<p class="one">DW 有 enterprise warehouse、data mart、virtual warehouse；多層架構：data sources → ETL → DW／data marts → OLAP server → front-end tools。</p>
+<ul><li><b>Enterprise warehouse</b>：成間公司所有主題；<b>data mart</b>：某部門／某組 user 嘅子集（independent 或 dependent）；<b>virtual warehouse</b>：operational DB 上面嘅 views。</li>
+<li>建議開發：先定 high-level corporate data model → data marts 同 enterprise DW 並行 → distributed data marts → multi-tier DW。</li>
+<li><b>ETL</b>：extraction（多個 sources，經 gateways：ODBC、OLE、JDBC）、cleaning、transformation、load（sort、summarize、build indexes、materialized views）、refresh（propagate updates）。</li>
+<li><b>Metadata</b>：structure（schema、dimensions、hierarchies）、operational（data lineage、currency、monitoring）、summarization algorithms、mapping、system performance、business data。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 3：Types of Data Warehouse</summary><figure><img src="img/DW2/p3.jpg" loading="lazy" alt="Data Warehouse 2 slide 3"><ul><li>Enterprise warehouse：成個機構所有主題，統一 data。</li><li>Data mart：對特定用戶組有價值嘅子集（例如 marketing data mart）；independent vs dependent。</li><li>Virtual warehouse：operational DB 上嘅一組 views，只 materialize 部分 summary views。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 4：Data Warehouse Development: A Recommended Approach</summary><figure><img src="img/DW2/p4.jpg" loading="lazy" alt="Data Warehouse 2 slide 4"><ul><li>先 define a high-level corporate data model。</li><li>再並行建 data marts 同 enterprise data warehouse（model refinement）。</li><li>→ distributed data marts → multi-tier data warehouse。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 5：Multi-Tiered Architecture</summary><figure><img src="img/DW2/p5.jpg" loading="lazy" alt="Data Warehouse 2 slide 5"><ul><li>Data sources（operational DBs、other sources）→ extract／transform／load／refresh。</li><li>Data storage：data warehouse ＋ data marts ＋ metadata、monitor & integrator。</li><li>OLAP server（OLAP engine）→ front-end tools（analysis、query、reports、data mining）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 6：Extraction, Transformation, and Loading (ETL)</summary><figure><img src="img/DW2/p6.jpg" loading="lazy" alt="Data Warehouse 2 slide 6"><ul><li>Extraction：由多個 heterogeneous、external sources 攞 data。</li><li>Cleaning：搵錯同改正；transformation：legacy 格式 → warehouse 格式。</li><li>Load：sort、summarize、consolidate、compute views、check integrity、build indices；refresh：將 source 更新傳去 DW。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 7：Metadata Repository</summary><figure><img src="img/DW2/p7.jpg" loading="lazy" alt="Data Warehouse 2 slide 7"><ul><li>Metadata ＝ 定義 warehouse objects 嘅 data：structure（schema、views、dimensions、hierarchies）。</li><li>Operational metadata：data lineage、currency（active／archived／purged）、monitoring。</li><li>Summarization algorithms、mapping、system performance、business data（terms、ownership、charging policies）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c10">
+<h3>10. DW 設計同使用</h3>
+<span class="lab one">一句講完</span>
+<p class="one">設計流程四步：揀 business process → 揀 grain → 揀 dimensions → 揀 measures；使用分 information processing、analytical processing（OLAP）、data mining（OLAM）。</p>
+<ul><li>四個 views：data warehouse view（fact／dimension tables）、top-down view、data source view、business query view。</li>
+<li><b>Grain</b> ＝ fact table 一行代表咩（atomic level），例如「一程 taxi trip」或者「一次購買」。</li>
+<li>OLAM（online analytical mining）：DW data 質素高、有 ODBC／OLAP tools、可以用 drilling／dicing 做 exploratory mining。</li>
+<li>OLAP servers：<b>ROLAP</b>（relational，scalable）、<b>MOLAP</b>（multidimensional array，快）、<b>HOLAP</b>（混合）、specialized SQL servers。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 8：Design: A Business Analysis Framework</summary><figure><img src="img/DW2/p8.jpg" loading="lazy" alt="Data Warehouse 2 slide 8"><ul><li>四個 views：data warehouse view（fact + dimension tables）、top-down view。</li><li>Data source view（operational systems 嘅資訊）、business query view（end-user 角度）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 9：Data Warehouse Design Process</summary><figure><img src="img/DW2/p9.jpg" loading="lazy" alt="Data Warehouse 2 slide 9"><ul><li>揀 business process（orders、invoices）。</li><li>揀 grain（atomic level of data）。</li><li>揀 dimensions 同每個 fact record 嘅 measures——答 star schema 題就跟呢四步。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 10：Data Warehouse Usage</summary><figure><img src="img/DW2/p10.jpg" loading="lazy" alt="Data Warehouse 2 slide 10"><ul><li>Information processing：querying、basic statistics、reporting（crosstabs、charts）。</li><li>Analytical processing：multidimensional analysis、OLAP（slice-dice、drilling、pivoting）。</li><li>Data mining：knowledge discovery、associations、classification、prediction、visualization。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 11：From OLAP to OLAM</summary><figure><img src="img/DW2/p11.jpg" loading="lazy" alt="Data Warehouse 2 slide 11"><ul><li>點解 online analytical mining：DW data 質素高（integrated、cleaned）。</li><li>有 ODBC、OLEDB、web、reporting 同 OLAP tools；可以用 drilling、dicing、pivoting 做 exploratory mining。</li><li>Online 揀唔同 mining functions、algorithms、tasks。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 12：OLAP Server Architectures</summary><figure><img src="img/DW2/p12.jpg" loading="lazy" alt="Data Warehouse 2 slide 12"><ul><li>ROLAP：relational DBMS 存 warehouse data，scalability 好。</li><li>MOLAP：sparse array multidimensional storage，pre-computed summary 快。</li><li>HOLAP（Microsoft SQL Server）：低層 relational、高層 array；specialized SQL servers（Redbricks）。</li></ul></figure></details>
+</div>
+
+<div class="concept" id="c11">
+<h3>11. Materialized views 同 DW population</h3>
+<span class="lab one">一句講完</span>
+<p class="one">OLAP queries 係大 fact table 上嘅 aggregate，預先計好（materialize）一小組精心揀選嘅 views 可以加快答案，但要付 storage 同 maintenance 成本。</p>
+<ul><li>考慮：可以加快幾多 queries？要幾多 space？點影響 maintenance（update）？</li>
+<li>View refresh：immediate 或 deferred（first query、periodic、forced）；incremental 成本同變化成正比。</li>
+<li>Distributive aggregates 易 refresh、algebraic 要有齊 data、holistic 要重新計。</li>
+<li>Partial vs full vs no materialization；data loading full 或 incremental；source data、base data、derived data。</li></ul>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 14：Views, OLAP and Materialization</summary><figure><img src="img/DW2/p14.jpg" loading="lazy" alt="Data Warehouse 2 slide 14"><ul><li>Decision support queries 係大 fact table 上嘅 aggregate queries；view materialization 可以加快。</li><li>DW 本身可以睇成 operational DB 嘅 materialized view。</li><li>要考慮：加快幾多 queries、要幾多 space、點影響 maintenance。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 15：Choosing Views to Materialize</summary><figure><img src="img/DW2/p15.jpg" loading="lazy" alt="Data Warehouse 2 slide 15"><ul><li>可選 views 範圍好大；materialized views 影響 storage 同 maintenance time。</li><li>目標：materialize 一小組精心揀選、可以答大部分重要 queries 嘅 views。</li><li>ROLAP engines 會根據 query 統計自動建議。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 16：Maintenance of Materialized Views</summary><figure><img src="img/DW2/p16.jpg" loading="lazy" alt="Data Warehouse 2 slide 16"><ul><li>令 view 同 base tables 一致 ＝ view refreshing。</li><li>成本同 view 嘅變化成正比 → incremental。</li><li>View maintenance policy：幾時 refresh。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 17：View Updates</summary><figure><img src="img/DW2/p17.jpg" loading="lazy" alt="Data Warehouse 2 slide 17"><ul><li>Immediate（同一個 transaction 內）或 deferred（base table 更新之後）。</li><li>Deferred 可以：第一次 query 時、定期、或者一定數量更新之後 forced。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 18：View Refreshing and Aggregates</summary><figure><img src="img/DW2/p18.jpg" loading="lazy" alt="Data Warehouse 2 slide 18"><ul><li>Distributive aggregates 冇問題咁 refresh。</li><li>Algebraic 有齊所需 data 就易 refresh；holistic 難，通常重新計。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 19：To summarize (view materialization)</summary><figure><img src="img/DW2/p19.jpg" loading="lazy" alt="Data Warehouse 2 slide 19"><ul><li>OLAP queries 係大 fact tables 上嘅 aggregates；materialization 可以加快。</li><li>但影響 storage 同 maintenance；目標係揀一小組 views 答大部分重要 queries。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 20：Populating and Updating a DW</summary><figure><img src="img/DW2/p20.jpg" loading="lazy" alt="Data Warehouse 2 slide 20"><ul><li>軟件工具：data extraction、data cleaning、DW loading、DW refreshing（ETL）。</li><li>目標：為決策提供高質素 data。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 21：Data Extraction</summary><figure><img src="img/DW2/p21.jpg" loading="lazy" alt="Data Warehouse 2 slide 21"><ul><li>由 operational DB 同 external sources 經 gateways 抽取。</li><li>Gateway ＝ API，令 client 產生喺 server 執行嘅 SQL：ODBC、OLE、JDBC。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 22：Data Cleaning Tools</summary><figure><img src="img/DW2/p22.jpg" loading="lazy" alt="Data Warehouse 2 slide 22"><ul><li>Data migration：簡單轉換規則（Surname → Last_Name、pound → kg）。</li><li>Data scrubbing：用 domain knowledge（ProductID → Prod_Name、852 → Hong Kong、填 Address）。</li><li>Data auditing：掃 data 搵奇怪 pattern（從未賣出嘅產品、異常大嘅值）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 23：Data Loading</summary><figure><img src="img/DW2/p23.jpg" loading="lazy" alt="Data Warehouse 2 slide 23"><ul><li>Load 前再 preprocess：sorting、summarization、aggregation、建 indexes、materialized views。</li><li>大量 data、細時間窗（夜晚）→ 用 pipelined 同 parallel loading。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 24：Data Refreshing</summary><figure><img src="img/DW2/p24.jpg" loading="lazy" alt="Data Warehouse 2 slide 24"><ul><li>將 source data（operational、external）嘅更新傳到 DW 嘅 base 同 derived data。</li><li>Refresh policy 兩個問題：frequency 同 procedures。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 25：To summarize (DW Population)</summary><figure><img src="img/DW2/p25.jpg" loading="lazy" alt="Data Warehouse 2 slide 25"><ul><li>Extraction 用 gateways；cleaning 處理不一致、integrity violations、可疑 pattern。</li><li>Loading 可以 full 或 incremental；source data、base data（fact／dimension tables）、derived data（materialized views、indexes）。</li></ul></figure></details>
+<details class="shot"><summary>📷 Data Warehouse 2 slide 26：Summary</summary><figure><img src="img/DW2/p26.jpg" loading="lazy" alt="Data Warehouse 2 slide 26"><ul><li>Multi-dimensional model：data cube（dimensions、measures）、star／snowflake／constellations、OLAP operations。</li><li>Architecture、design、usage（information processing、analytical processing、data mining、OLAM）。</li><li>Implementation：partial vs full vs no materialization；populating DW。</li></ul></figure></details>
+</div>
+
+<h2 id="demo">三、完整示範：2025 B4(b)（12 分）</h2>
+<details class="shot paper"><summary>📷 2025 期考原題 第 5 頁：2025 B4(b)：Taxi GPS data warehouse</summary><figure><img src="img/PP25/p5.jpg" loading="lazy" alt="2025 期考原題 第 5 頁"><ul><li>(i) star schema：3 個 dimension tables ＋ ≥ 2 measures，hint：distance、idle、time periods、Street → City → Region。</li><li>(ii) 三個 OLAP 分析：month → week；只睇 region X；City × Quarter → Quarter × City。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul>
+<li>Raw GPS stream：Taxi_ID、Timestamp、Latitude、Longitude、Current_Speed、Engine_Status（On／Off／Idle）。</li>
+<li>Business goals：taxi <b>utilization</b>、travel patterns、<b>distances covered</b>，按唔同 <b>time periods</b> 同 <b>geographic regions</b> 分析 → dimensions ＝ Time、Location（＋ Taxi）。</li>
+<li>Hint：measures 同 distance、idle 有關；location 可以 roll up 做 Street → City → Region。</li></ul></div>
+<figure class="fig"><svg viewBox="0 0 340 300" role="img" aria-label="taxi star schema">
+<rect class="ac" x="105" y="95" width="130" height="120" rx="8"/><text x="170" y="113" text-anchor="middle" class="b" font-size="12">Trip_Fact</text>
+<text x="170" y="131" text-anchor="middle" font-size="10.5">taxi_key (FK)</text><text x="170" y="145" text-anchor="middle" font-size="10.5">time_key (FK)</text><text x="170" y="159" text-anchor="middle" font-size="10.5">location_key (FK)</text>
+<text x="170" y="177" text-anchor="middle" font-size="10.5" class="tacc">distance_travelled</text><text x="170" y="191" text-anchor="middle" font-size="10.5" class="tacc">driving_time, idle_time</text><text x="170" y="205" text-anchor="middle" font-size="10.5" class="tacc">trip_count</text>
+<rect class="hl" x="5" y="5" width="120" height="80" rx="8"/><text x="65" y="22" text-anchor="middle" class="b" font-size="12">Taxi</text><text x="65" y="40" text-anchor="middle" font-size="10.5">taxi_key, Taxi_ID</text><text x="65" y="54" text-anchor="middle" font-size="10.5">plate_no, model</text><text x="65" y="68" text-anchor="middle" font-size="10.5">fuel_type, company</text>
+<rect class="hl" x="215" y="5" width="120" height="80" rx="8"/><text x="275" y="22" text-anchor="middle" class="b" font-size="12">Time</text><text x="275" y="40" text-anchor="middle" font-size="10.5">time_key, hour, day</text><text x="275" y="54" text-anchor="middle" font-size="10.5">week, month</text><text x="275" y="68" text-anchor="middle" font-size="10.5">quarter, year</text>
+<rect class="hl" x="110" y="225" width="120" height="70" rx="8"/><text x="170" y="242" text-anchor="middle" class="b" font-size="12">Location</text><text x="170" y="260" text-anchor="middle" font-size="10.5">location_key, street</text><text x="170" y="274" text-anchor="middle" font-size="10.5">district, city</text><text x="170" y="288" text-anchor="middle" font-size="10.5">region</text>
+<g class="ln" stroke-dasharray="4 3"><line x1="125" y1="70" x2="135" y2="95"/><line x1="215" y1="70" x2="205" y2="95"/><line x1="170" y1="215" x2="170" y2="225"/></g>
+</svg><figcaption>2025 B4(b)(i) 參考 star schema</figcaption></figure>
+<div class="practice"><span class="src">2025 B4(b)(i) · 6 marks</span>
+<div class="k3"><b>🔑 記呢幾點就夠</b><ul><li>3 個 dimensions：Taxi、Time（hour → day → week → month → quarter → year）、Location（street → district → city → region）。</li><li>Measures：distance_travelled（由連續 GPS 點計）、idle_time（Engine_Status = Idle 嘅時間）、driving_time、trip_count。</li><li>解釋每個 measure 對應邊個 business goal。</li></ul></div>
+<div class="eng"><b>ANSWER (English)</b>Grain: one fact row per taxi per time period (e.g. per hour) per location (street/zone).<br>Dimension tables:<br>• Taxi(taxi_key, Taxi_ID, plate_number, model, fuel_type, operating_company)<br>• Time(time_key, hour, day, day_of_week, week, month, quarter, year) — supports analysis over different time periods.<br>• Location(location_key, street, district, city, region) — GPS latitude/longitude are mapped to a street and rolled up to city and region, supporting geographic analysis.<br>Fact table Trip_Fact(taxi_key, time_key, location_key, distance_travelled, driving_time, idle_time, trip_count).<br>Justification of measures: distance_travelled is computed by summing the distances between consecutive GPS points (latitude/longitude) of the same taxi and directly measures distance covered; idle_time is the total duration with Engine_Status = Idle (or speed = 0 with engine on) and, together with driving_time, measures vehicle utilization (utilization = driving_time / (driving_time + idle_time)); trip_count supports travel-pattern analysis. All measures are additive (distributive), so they can be rolled up over time and region.</div>
+<div class="mark"><b>評分重點</b><ul><li>3 個 dimension tables（有合理 attributes 同 hierarchy）約 3 分；≥ 2 measures ＋ 解釋點由 GPS data 計、點支持 goal 約 3 分。</li></ul></div></div>
+
+<div class="practice"><span class="src">2025 B4(b)(ii) · 6 marks</span>
+<div class="eng"><b>ANSWER (English)</b>1. Monthly → weekly totals: <b>drill-down</b> on the Time dimension, from the month level to the week level of the hierarchy (finer granularity).<br>2. Only taxis operating in region X (e.g. Kowloon): <b>slice</b> on the Location dimension with Region = X, which fixes one dimension to a single value and leaves a 2-D view (e.g. Time × Taxi).<br>3. City × Quarter changed to Quarter × City: <b>pivot (rotate)</b> — swap the row and column axes; the aggregated values are unchanged.</div>
+<div class="mark"><b>評分重點</b><ul><li>每項 2 分：操作名稱 ＋ 講清楚喺邊個 dimension／hierarchy 做咩。</li></ul></div></div>
+
+<h2 id="past">四、Past paper 全答</h2>
+<p>DW 設計題冇唯一答案；以下係合理參考答案，重點係 fact／dimension 分得啱、measures 係數字、有 hierarchy、OLAP 用得啱。</p>
+
+<h3 id="p24">2024 B4(b)（15 分）</h3>
+<details class="shot paper"><summary>📷 2024 期考原題 第 5 頁：2024 B4(b)：網購 data warehouse 背景</summary><figure><img src="img/PP24/p5.jpg" loading="lazy" alt="2024 期考原題 第 5 頁"><ul><li>Customer transaction、Product、Seller 三個表。</li><li>指定 4 dimensions（product、customer、seller、time）同 3 measures（dollar_sold、unit_sold、average_rating）。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 2024 期考原題 第 6 頁：2024 B4(b) i–iii</summary><figure><img src="img/PP24/p6.jpg" loading="lazy" alt="2024 期考原題 第 6 頁"><ul><li>(i) star schema，每個 dimension ≥ 4 attributes（8 分）。</li><li>(ii) 2 個 queries（4 分）；(iii) 由 apex cuboid 開始要咩 OLAP（3 分）。</li></ul></figure></details>
+<div class="read"><b>題目逐句睇</b><ul><li>已經指定 4 個 dimensions（product、customer、seller、time）同 3 個 measures（dollar_sold、unit_sold、average_rating）。</li>
+<li>「at least 4 attributes for each dimension table」→ 每個表寫夠 4 個（唔計 key 最穩陣）。</li>
+<li>(iii) 由 apex（0-D，全部加埋）開始 → 主要靠 drill-down。</li></ul></div>
+<div class="practice"><span class="src">2024 B4(b)(i) · 8 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Fact table Sales_Fact(product_key, customer_key, seller_key, time_key, dollar_sold, unit_sold, sum_rating, rating_count) — average_rating = sum_rating / rating_count (stored as two distributive parts so that it can be rolled up correctly; or store average_rating directly as required).<br>Dimension tables:<br>• Product(product_key, product_name, category, unit_price, brand, price_range)<br>• Customer(customer_key, customer_name, gender, age_group, street, city, country)<br>• Seller(seller_key, seller_name, reputation, turnover_last_year, city, country)<br>• Time(time_key, day, week, month, quarter, year)<br>Hierarchies: product → category; street → city → country; day → month → quarter → year (and day → week).</div>
+<div class="mark"><b>評分重點</b><ul><li>每個 dimension ≥ 4 attributes；fact 有 4 個 FKs ＋ 3 個 measures；畫星形圖。</li></ul></div></div>
+<div class="practice"><span class="src">2024 B4(b)(ii) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Q1: What were the total dollar_sold and unit_sold of each product category in each quarter of 2009?<br>Q2: What is the average rating received by Gold-reputation sellers for Electronics products, by customer country, in 2010?</div></div>
+<div class="practice"><span class="src">2024 B4(b)(iii) · 3 marks</span>
+<div class="eng"><b>ANSWER (English)</b>For Q1, starting from the apex cuboid (total sales over all products, customers, sellers and time): (1) drill down on Time from "all" to year, then <b>dice/slice</b> Year = 2009; (2) drill down further on Time from year to quarter; (3) drill down on Product from "all" to category. The customer and seller dimensions stay at the "all" level (aggregated), giving the cuboid (category, quarter) restricted to 2009.</div></div>
+
+<h3 id="p23">2023 B4(c)(d)（12 分）</h3>
+<details class="shot paper"><summary>📷 2023 期考原題 第 6 頁：2023 B4(c)(d)：醫療 data cube</summary><figure><img src="img/PP23/p6.jpg" loading="lazy" alt="2023 期考原題 第 6 頁"><ul><li>(c) 揀一個醫療 context，3D cube：3 個 dimension tables ＋ fact table（8 分）。</li><li>(d) roll-up 同 drill-down 點答一個 query（4 分）。</li></ul></figure></details>
+<div class="practice"><span class="src">2023 B4(c) · 8 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Context: a hospital authority analysing patient admissions.<br>3-D cube with dimensions Patient, Disease and Time:<br>• Patient(patient_key, sex, age_group, blood_pressure_level, district)<br>• Disease(disease_key, disease_name, category, severity, is_infectious)<br>• Time(time_key, day, month, quarter, year)<br>Fact table Admission_Fact(patient_key, disease_key, time_key, number_of_admissions, total_treatment_cost, total_length_of_stay).<br>Each cell of the cube holds the measures for a (patient group, disease, time) combination; e.g. the cell (age 60+, influenza, Jan 2023) holds the number of admissions and the cost.</div></div>
+<div class="practice"><span class="src">2023 B4(d) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Query: "How many influenza admissions were there in each quarter of 2023, and which month in Q1 had the most?"<br>Roll-up: aggregate from the month level to the quarter level of the Time hierarchy (summing number_of_admissions over the months of each quarter, and over all patients) to obtain quarterly totals.<br>Drill-down: from the Q1 total, go down the Time hierarchy to the month level (January, February, March) to see which month contributed most; one could drill down further on the Patient dimension (e.g. by age_group) to explain the peak.</div></div>
+
+<h3 id="p22">2022 Q5（15 分）</h3>
+<details class="shot paper"><summary>📷 2022 期考原題 第 7 頁：2022 Q5：股票 DW</summary><figure><img src="img/PP22/p7.jpg" loading="lazy" alt="2022 期考原題 第 7 頁"><ul><li>(a) data cleaning tasks；(b) 3D cube 同 3 個 dimension tables。</li><li>(c) roll-up／drill-down；(d) 一個 enquiry 例子。</li></ul></figure></details>
+<div class="practice"><span class="src">2022 Q5(a) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Typical cleaning tasks for the stock price data: (1) fill in missing values, e.g. prices missing because of trading suspensions or data feed errors (by interpolation or the previous close); (2) identify and smooth noise/outliers such as wrongly recorded prices (binning, regression, or human inspection); (3) resolve inconsistencies, e.g. different stock codes or names for the same stock, different currencies or units across exchanges, and price adjustments for stock splits; (4) remove duplicate records.</div></div>
+<div class="practice"><span class="src">2022 Q5(b) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>3-D cube with dimensions Stock, Time and Exchange (market), and measures such as average closing price and total trading volume.<br>• Stock(stock_key, stock_code, company_name, sector, industry)<br>• Time(time_key, day, month, quarter, year)<br>• Exchange(exchange_key, exchange_name, country, region, currency)<br>Fact table Price_Fact(stock_key, time_key, exchange_key, closing_price, trading_volume).</div></div>
+<div class="practice"><span class="src">2022 Q5(c) · 4 marks</span>
+<div class="eng"><b>ANSWER (English)</b>Roll-up climbs a concept hierarchy (or removes a dimension) to summarize: e.g. from daily closing prices to monthly or yearly average prices on the Time dimension, or from individual stocks to sectors on the Stock dimension. Drill-down is the reverse: e.g. from the yearly average price of the technology sector down to quarterly or daily prices of the individual stocks in that sector.</div></div>
+<div class="practice"><span class="src">2022 Q5(d) · 3 marks</span>
+<div class="eng"><b>ANSWER (English)</b>"What was the average closing price and total trading volume of technology-sector stocks listed on the Hong Kong exchange in each quarter of 2021?" — answered by slicing Exchange = HK, rolling up Stock to sector = Technology, and rolling up Time to quarter with Year = 2021.</div></div>
+
+<h3 id="pfaq">FAQ-DW（MTR Octopus，官方答案）</h3>
+<details class="shot"><summary>📷 FAQ-DW 答案 slide 1：FAQ-DW Q(a)(b)：MTR Octopus star schema（官方答案）</summary><figure><img src="img/FDWA/p1.jpg" loading="lazy" alt="FAQ-DW 答案 slide 1"><ul><li>三個 dimensions：Station、Period、Class；fact 有 from_station、to_station、period、class 四個 FK。</li><li>Measures：Charge（total dollars）、Journey（total journeys）。</li><li>Station table 被 fact 用兩次（from／to）。</li></ul></figure></details>
+<details class="shot"><summary>📷 FAQ-DW 答案 slide 2：FAQ-DW (b) 記錄 ＋ (c) 3D cube 題目</summary><figure><img src="img/FDWA/p2.jpg" loading="lazy" alt="FAQ-DW 答案 slide 2"><ul><li>Fact row：S5、S9、P4、1000、30K、3000；station、period、class tables 各一兩行。</li><li>(c) Route × Time × Class 嘅 3D cube（May／June 2002、Adult／Student）。</li><li>要做 slice、dice、roll-up。</li></ul></figure></details>
+<details class="shot"><summary>📷 FAQ-DW 答案 slide 3：FAQ-DW (c) 答案</summary><figure><img src="img/FDWA/p3.jpg" loading="lazy" alt="FAQ-DW 答案 slide 3"><ul><li>Slice Class = Adult → 2-D table（Month × Route）。</li><li>Dice Month = May AND Class IN (Adult, Student) AND Route = S5→S9 → 3,000、1,200。</li><li>Roll-up 到 Q2、所有 routes：Adult 11,500、Student 4,800。</li></ul></figure></details>
+<ul><li>Star schema：fact table（from_station、to_station、period_key、class_key → Station、Station、Period、Class；measures：total dollars charged、total journeys）。Station 表俾 fact 用兩次（from／to）。</li>
+<li>記錄：S5 → S9、P4、1000、30K、3000。</li>
+<li>Slice Class = Adult → 2-D table（Month × Route）：May 3,000／2,500；June 3,200／2,800。</li>
+<li>Dice Month = May AND Class IN (Adult, Student) AND Route = S5→S9 → Adult 3,000、Student 1,200。</li>
+<li>Roll-up month → Q2、所有 routes：Adult 3,000 + 2,500 + 3,200 + 2,800 = <b>11,500</b>；Student 1,200 + 1,000 + 1,500 + 1,100 = <b>4,800</b>。</li></ul>
+
+<h3 id="pq5">Quiz 5 Q2、Q3</h3>
+<details class="shot paper"><summary>📷 Quiz 5 第 2 頁：Quiz 5 Q2：OLAP operations</summary><figure><img src="img/Q5/p2.jpg" loading="lazy" alt="Quiz 5 第 2 頁"><ul><li>答 1、4、5：roll-up（hierarchy 或減 dimension）、pivot（擺位不改數值）、dice（多個 dimensions）。</li><li>2 錯：slice 只係一個 dimension；3 錯：drill-down 唔會加 attributes 入 fact table。</li></ul></figure></details>
+<details class="shot paper"><summary>📷 Quiz 5 第 3 頁：Quiz 5 Q3：Star／snowflake／galaxy</summary><figure><img src="img/Q5/p3.jpg" loading="lazy" alt="Quiz 5 第 3 頁"><ul><li>答 1、2、5：galaxy 共用 conformed dimensions；star denormalized 換快 query；snowflake 省 storage。</li><li>3 錯：snowflake query 更複雜；4 錯：galaxy fact tables 可以唔同 granularity。</li></ul></figure></details>
+<ul><li>Q2 答 <b>1, 4, 5</b>：roll-up 可以 climb hierarchy 或減 dimension；pivot 改擺位唔改數值；dice 跨多個 dimensions。2 錯（slice 只係一個 dimension）、3 錯（drill-down 唔加 attributes）。</li>
+<li>Q3 答 <b>1, 2, 5</b>：galaxy 共用 conformed dimensions；star denormalized 換更快 query；snowflake normalize 省 storage。3 錯（snowflake query 更複雜）、4 錯（galaxy 可以唔同 granularity）。</li></ul>
+
+<h2 id="drill">五、Drill：預測／變體題</h2>
+<div class="practice"><span class="src">Drill D1 · 幾多個 cuboids</span>
+<p>(a) 4 個 dimensions 冇 hierarchy；(b) Time（day &lt; month &lt; quarter &lt; year）、Location（city &lt; country）、Item（item &lt; type）。</p>
+<details class="ans"><summary>睇答案</summary><div><p>(a) \(2^4 = 16\)。(b) \((4+1)(2+1)(2+1) = 45\)（每個 dimension 加一層 "all"）。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D2 · 3-D cube OLAP 計數（FAQ-DW 數據）</span>
+<div class="tw"><table><tr><th>Month</th><th>Class</th><th>S5 → S9</th><th>S9 → S5</th></tr>
+<tr><td>May</td><td>Adult</td><td>3,000</td><td>2,500</td></tr><tr><td>May</td><td>Student</td><td>1,200</td><td>1,000</td></tr>
+<tr><td>June</td><td>Adult</td><td>3,200</td><td>2,800</td></tr><tr><td>June</td><td>Student</td><td>1,500</td><td>1,100</td></tr></table></div>
+<p>(a) Roll-up 去 Q2，按 Route 分（唔理 Class）。(b) Slice Route = S9 → S5。(c) Apex cuboid 嘅值。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<p>(a) S5 → S9：3,000 + 1,200 + 3,200 + 1,500 = <b>8,900</b>；S9 → S5：2,500 + 1,000 + 2,800 + 1,100 = <b>7,400</b>。</p>
+<p>(b) 2-D table（Month × Class）：May Adult 2,500、May Student 1,000、June Adult 2,800、June Student 1,100。</p>
+<p>(c) 全部加埋 ＝ 8,900 + 7,400 = <b>16,300</b>。</p></div></details></div>
+
+<div class="practice"><span class="src">Drill D3 · 設計 star schema（預測題）</span>
+<p>一間連鎖健身室想分析會員出席：按分店、時間、會員類型、課程。設計 star schema（4 個 dimensions，每個 ≥ 4 attributes，≥ 2 measures）。</p>
+<details class="ans"><summary>睇答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>Fact table Attendance_Fact(branch_key, time_key, member_key, class_key, attendance_count, total_minutes, revenue).<br>Branch(branch_key, branch_name, district, city, region, size_sqft); Time(time_key, hour, day, week, month, quarter, year); Member(member_key, membership_type, age_group, gender, join_year); Class(class_key, class_name, category, instructor, intensity_level).</div></div></details></div>
+
+<h2 id="fill">六、填充／互動表</h2>
+<div class="practice fill"><span class="src">填充 F1 · 揀 OLAP 操作（roll-up／drill-down／slice／dice／pivot）</span>
+<div class="tw"><table><tr><th>分析</th><th>操作</th></tr>
+<tr><td>由每月總數睇每週總數</td><td><input class="blank" data-ans="drill-down§drill down§drilldown"></td></tr>
+<tr><td>由 city 層睇 country 層</td><td><input class="blank" data-ans="roll-up§roll up§rollup"></td></tr>
+<tr><td>只睇 Region = Kowloon（變 2-D）</td><td><input class="blank" data-ans="slice"></td></tr>
+<tr><td>Year = 2025 AND Region IN (North, South)</td><td><input class="blank" data-ans="dice"></td></tr>
+<tr><td>City × Quarter 換成 Quarter × City</td><td><input class="blank" data-ans="pivot§rotate"></td></tr>
+<tr><td>刪走 route dimension，只按 class 睇總數</td><td><input class="blank" data-ans="roll-up§roll up§rollup"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<div class="practice fill"><span class="src">填充 F2 · Measure 分類（distributive／algebraic／holistic）</span>
+<div class="tw"><table><tr><th>Function</th><th>類別</th></tr>
+<tr><td>sum()</td><td><input class="blank" data-ans="distributive"></td></tr>
+<tr><td>avg()</td><td><input class="blank" data-ans="algebraic"></td></tr>
+<tr><td>median()</td><td><input class="blank" data-ans="holistic"></td></tr>
+<tr><td>max()</td><td><input class="blank" data-ans="distributive"></td></tr>
+<tr><td>standard_deviation()</td><td><input class="blank" data-ans="algebraic"></td></tr>
+<tr><td>mode()</td><td><input class="blank" data-ans="holistic"></td></tr></table></div>
+<div class="fillbar"><button class="btn pri" data-check>對答案</button><button class="btn" data-show>顯示答案</button><button class="btn" data-clear>清除</button><span class="fillmsg"></span></div></div>
+
+<h2 id="mcq">七、T/F + MC</h2>
+<div class="mcq" data-set="A"><script type="application/json">[
+{"t":"Quiz 5 Q2","s":"<p>Which statements about OLAP operations are true?</p>","o":["Roll-up can climb a concept hierarchy or reduce dimensions.","A slice filters a range of values across two or more dimensions.","Drill-down adds new attributes to the fact table.","Pivot changes the orientation of the cube without changing aggregated values.","Dice selects values across multiple dimensions, producing a sub-cube."],"a":[0,3,4],"why":"Quiz 5 官方答案 1, 4, 5。","ox":["正確。","呢個係 dice。","Drill-down 唔改 schema。","正確。","正確。"],"kw":"slice = one dimension；dice = several","trap":"B／E 撈亂。","long":"2025 B4(b)(ii)：drill-down、slice、pivot。"},
+{"t":"Quiz 5 Q3","s":"<p>Which statements about star, snowflake and galaxy schemas are true?</p>","o":["A galaxy schema has multiple fact tables sharing conformed dimension tables.","Star schema dimension tables are denormalized for simpler, faster queries.","Snowflake normalization reduces query complexity.","All fact tables in a galaxy must have the same granularity.","Normalizing large dimension tables (snowflake) reduces storage."],"a":[0,1,4],"why":"Quiz 5 官方答案 1, 2, 5。","ox":["正確。","正確。","多 JOIN → 更複雜。","可以唔同（daily vs monthly）。","正確。"],"kw":"star vs snowflake vs galaxy","trap":"C。","long":"比較題寫 trade-off：redundancy vs joins。"},
+{"t":"Definition","s":"<p>Which is NOT one of Inmon's four characteristics of a data warehouse?</p>","o":["Subject-oriented","Integrated","Time-variant","Volatile"],"a":3,"why":"應該係 nonvolatile。","ox":["係。","係。","係。","正確：DW 係 nonvolatile。"],"kw":"subject-oriented, integrated, time-variant, nonvolatile","trap":"—","long":"短答要逐個解釋。"},
+{"t":"Nonvolatile","s":"<p>'Nonvolatile' means the data warehouse …</p>","o":["is updated by every operational transaction","only requires initial loading and access of data","stores only current values","deletes data after one year"],"a":1,"why":"DW1 slide 19。","ox":["Operational update 唔喺 DW 發生。","正確。","DW 存 historical。","錯。"],"kw":"initial loading + access","trap":"—","long":"所以 DW 唔需要 transaction processing、recovery、concurrency control。"},
+{"t":"OLTP/OLAP","s":"<p>Which describes OLAP rather than OLTP?</p>","o":["Short, simple transactions on current detailed data","Read-only complex queries over historical, consolidated data","Thousands of clerks updating records","Application-oriented ER design"],"a":1,"why":"OLAP = analysis、decision support。","ox":["OLTP。","正確。","OLTP。","OLTP。"],"kw":"OLTP vs OLAP","trap":"—","long":"比較表：users、function、design、data、access、metric。"},
+{"t":"Cuboids","s":"<p>A data cube has 4 dimensions without hierarchies. How many cuboids are in its lattice?</p>","o":["4","8","15","16"],"a":3,"why":"2⁴ = 16（包括 apex 同 base）。","ox":["錯。","3 維先係 8。","漏咗 apex。","正確。"],"kw":"2^n","trap":"漏 apex 或 base。","long":"有 hierarchy：∏(L_i + 1)。"},
+{"t":"Apex","s":"<p>The 0-D cuboid holding the highest level of summarization is called …</p>","o":["base cuboid","apex cuboid","fact cuboid","snowflake"],"a":1,"why":"DW1 slide 25。","ox":["Base 係 n-D 最細。","正確。","—","—"],"kw":"apex = all","trap":"同 base 撈亂。","long":"2024 (iii)：由 apex 開始 drill-down。"},
+{"t":"Measures","s":"<p>avg() is which kind of aggregate measure?</p>","o":["Distributive","Algebraic","Holistic"],"a":1,"why":"avg = sum/count，由 2 個 distributive 計。","ox":["sum、count、min、max。","正確。","median、mode、rank。"],"kw":"algebraic","trap":"揀 distributive。","long":"Fact table 存 sum_rating、rating_count 先可以正確 roll-up average_rating。"},
+{"t":"Fact vs dim","s":"<p>In a star schema for online sales, where should 'seller reputation (Gold/Platinum)' be stored?</p>","o":["As a measure in the fact table","As an attribute of the Seller dimension table","As a separate fact table","Nowhere"],"a":1,"why":"描述性、categorical → dimension attribute。","ox":["Measure 要係可 aggregate 嘅數字。","正確。","唔需要。","佢有分析價值。"],"kw":"measures numeric；descriptions in dimensions","trap":"將 attributes 塞入 fact。","long":"2024 B4(b)(i)。"},
+{"t":"ETL","s":"<p>Which belong to populating/refreshing a data warehouse?</p>","o":["Data extraction via gateways (ODBC, JDBC)","Data cleaning (migration, scrubbing, auditing)","Loading with sorting, summarization and building indexes","Real-time concurrency control for each sale"],"a":[0,1,2],"why":"DW2 slide 20–24。","ox":["正確。","正確。","正確。","係 OLTP 嘅工作。"],"kw":"ETL + refresh","trap":"—","long":"Refresh policy：frequency 同 procedures。"},
+{"t":"Data mart","s":"<p>A data mart is …</p>","o":["a set of views over operational databases","a subset of corporate-wide data for a specific group of users","the entire enterprise data","an OLTP system"],"a":1,"why":"DW2 slide 3。","ox":["Virtual warehouse。","正確。","Enterprise warehouse。","錯。"],"kw":"enterprise / data mart / virtual","trap":"—","long":"Independent vs dependent data mart。"},
+{"t":"OLAP server","s":"<p>Which OLAP server uses a sparse array-based multidimensional storage engine?</p>","o":["ROLAP","MOLAP","HOLAP","Specialized SQL server"],"a":1,"why":"DW2 slide 12。","ox":["Relational。","正確。","混合。","Star／snowflake SQL。"],"kw":"MOLAP","trap":"—","long":"ROLAP scalability 好；MOLAP 快。"},
+{"t":"Slice","s":"<p>Selecting Region = Kowloon on a (Time, Taxi, Region) cube gives …</p>","o":["a 2-D table (Time × Taxi)","a 4-D cube","the apex cuboid","a snowflake schema"],"a":0,"why":"Slice 一個 dimension 一個值 → 少一維。","ox":["正確。","錯。","錯。","錯。"],"kw":"slice reduces dimensionality","trap":"同 dice 撈亂。","long":"2025 B4(b)(ii)(2)。"}
+]</script></div>
+
+<h2 id="short">八、短答題</h2>
+<div class="practice"><span class="src">短答 S1</span>
+<p class="q">Define a data warehouse and explain its four characteristics.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>A data warehouse is a subject-oriented, integrated, time-variant and nonvolatile collection of data in support of management's decision-making process (Inmon). Subject-oriented: organized around major subjects such as customer, product and sales, excluding data not useful for decisions. Integrated: built from multiple heterogeneous sources with cleaning and integration to ensure consistent naming, encoding and units. Time-variant: covers a long historical horizon (e.g. 5–10 years) and every key contains a time element. Nonvolatile: physically separate from operational data; no updates, only initial loading and access.</div></div></details></div>
+<div class="practice"><span class="src">短答 S2</span>
+<p class="q">Why is a separate data warehouse needed instead of querying operational databases?</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>For high performance of both systems: operational DBMSs are tuned for OLTP (indexing, concurrency control, recovery), whereas the warehouse is tuned for complex OLAP queries and multidimensional views. The functions and data also differ: decision support needs historical data that operational DBs do not keep, consolidation (aggregation, summarization) of data from heterogeneous sources, and data quality through reconciling inconsistent representations, codes and formats.</div></div></details></div>
+<div class="practice"><span class="src">短答 S3</span>
+<p class="q">Compare star and snowflake schemas.</p>
+<details class="ans"><summary>參考答案</summary><div>
+<div class="eng"><b>ANSWER (English)</b>A star schema has a central fact table connected to a set of denormalized dimension tables; queries need few joins and are fast, at the cost of some redundancy in the dimensions. A snowflake schema normalizes dimension hierarchies into smaller tables (e.g. location → city table), which removes redundancy and saves storage but requires more joins, making queries more complex and slower.</div></div></details></div>
+
+<h2 id="faq">九、常見疑問</h2>
+<dl class="faq">
+<dt>Q1. 點樣分 dimension 同 measure？</dt><dd>問「按咩睇」嘅係 dimension（時間、地點、產品、客）；問「睇幾多」嘅數字係 measure（金額、數量、距離、次數）。描述性 attributes 放 dimension。</dd>
+<dt>Q2. 同一個 dimension 用兩次（from_station、to_station）得唔得？</dt><dd>得，FAQ-DW 就係咁：fact table 有兩個 FKs 指去同一個 Station table（role-playing dimension）。</dd>
+<dt>Q3. 2025 只要 3 個 dimensions，可唔可以 Time、Location、Taxi？</dt><dd>可以，亦可以用 Driver 或 Engine_Status（On／Off／Idle）做第三個；最緊要配合 utilization、distance、time、region 呢幾個 goal。</dd>
+<dt>Q4. Roll-up 一定係 climb hierarchy？</dt><dd>兩種：climb hierarchy（month → quarter）或 dimension reduction（刪走 route dimension）——FAQ-DW 嘅 roll-up 兩樣都做咗。</dd>
+<dt>Q5. Slice 同 dice 點分？</dt><dd>Slice：一個 dimension、一個值，維度減一。Dice：兩個或以上 dimensions 揀值／範圍，得到細啲嘅 sub-cube，維度唔一定減。</dd>
+<dt>Q6. 唔畫圖得唔得？</dt><dd>最好畫：fact 喺中間、dimensions 四周、標 PK／FK 同 measures。冇時間就用 Table(attr1, attr2, …) 格式寫，同樣清楚。</dd>
+</dl>

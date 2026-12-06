@@ -4,7 +4,7 @@
 > 做法跟 Kelvin 嘅溫習網站模板（同 COMP3211／DSAI4205 一樣）：9 節、廣東話 + 英文術語、考試答案用英文、
 > slide／原卷截圖預設收起、point form、🔑 + 英文答案 + 評分重點、MC 詳細解釋、SVG 圖、KaTeX、淺色主題、390／820px 唔爆版。
 
-_最後更新：2026-12-05（session 1：分析完、P2 完成）_
+_最後更新：2026-12-06（index + 8 頁全部完成）_
 
 ## 考試資料（❓ = 未確認）
 - 科目：DSAI4204 Data Mining & Data Warehousing（前身 COMP4433），Dr Korris CHUNG
@@ -53,15 +53,15 @@ _最後更新：2026-12-05（session 1：分析完、P2 完成）_
 ## 分頁（Kelvin 已確認 2026-12-05：index + 8 頁）
 | 頁 | 內容 | 狀態 |
 |---|---|---|
-| final/index.html | 總覽、格式圖、逐卷比較、預測、模擬卷、跨課 MC、必背、易錯 | 未開始 |
-| final/P1-arm.html | L2 + L2b | 未開始 |
+| final/index.html | 總覽、格式圖、逐卷比較、預測、模擬卷、跨課 MC、必背、易錯 | ✅ 2026-12-05：格式、進度、8 頁導覽、2022–25 對照、預測、Mock Section A（10 multi-select）＋ Section B（4 × 20，有答案）、cheat sheet 必抄、易錯 |
+| final/P1-arm.html | L2 + L2b | ✅ 2026-12-05：9 概念卡、2 SVG、2022 Q1(a) 完整示範、期中 B1/A1/A2/A4、T1、Quiz 0/1、5 drill、3 填充、15 MC、41 截圖 |
 | final/P2-seqarm.html | L3 | ✅ 2026-12-05：14 概念卡、6 SVG、2025 B1 完整示範、2024/2023/2022/期中/T2/Quiz 2 全答、5 drill、3 填充表、16 MC（4 條 multi-select）、5 短答、11 FAQ、43 張截圖；check_shots ALL OK、390/820/1280 冇 overflow、KaTeX 0 error |
-| final/P3-tree.html | L4（DT ID3、regression tree SDR） | 未開始 |
-| final/P4-nb-knn-ens.html | L4b（NB、kNN、ensemble） | 未開始 |
-| final/P5-kmeans-hier.html | L6 | 未開始 |
-| final/P6-dbscan.html | L7 | 未開始 |
-| final/P7-preprocess.html | L5 + DataPreprocessing | 未開始 |
-| final/P8-dw.html | DW1 + DW2 | 未開始 |
+| final/P3-tree.html | L4（DT ID3、regression tree SDR） | ✅ 2026-12-05：43 截圖 |
+| final/P4-nb-knn-ens.html | L4b（NB、kNN、ensemble） | ✅ 2026-12-05：10 概念卡、3 SVG、2023 B2 完整示範、2025 B2(e)、T4、5 drill、3 填充、16 MC、45 截圖 |
+| final/P5-kmeans-hier.html | L6 | ✅ 2026-12-05：12 概念卡、3 SVG、2025 B3(a)(b) 完整示範、T5、Quiz 4、5 drill、3 填充、15 MC、43 截圖 |
+| final/P6-dbscan.html | L7 | ✅ 2026-12-05：34 截圖 |
+| final/P7-preprocess.html | L5 + DataPreprocessing | ✅ 2026-12-05：69 截圖 |
+| final/P8-dw.html | DW1 + DW2 | ✅ 2026-12-05：80 截圖 |
 
 ## 點樣做一頁（工具）
 - Slide／原卷 JPG：`DSAI4204 Data mining/_revision/slides_jpg/<KEY>/p<n>.jpg`（repo 外面，1280px）
@@ -75,7 +75,7 @@ _最後更新：2026-12-05（session 1：分析完、P2 完成）_
 - 計數題答案：Python 核對（P2 用咗 seqarm.py 邏輯：containment、litemsets、transform、k-sequence count）
 
 ## 下一步
-1. Kelvin 睇 P2，確認格式 OK
-2. 跟住做 P6-dbscan（每年 20 分，圖重用）→ P3-tree → P7 + P8（B4）→ P4 → P5 → P1 → index（模擬卷最後做）
-3. 考試日期／cheat sheet 張數知道就更新上面
-4. 清理：`DSAI4204 Data mining/_revision/_tmp/` 係 session 1 嘅暫存圖，可以刪
+1. 全部頁已完成（每頁 check_shots ALL OK、390/820/1280 冇 overflow）
+2. 考試日期／cheat sheet 張數知道就更新上面同 index
+3. Kelvin 溫習時有錯漏或想加題就喺對應 parts 改，再 build
+4. 清理：`DSAI4204 Data mining/_revision/_tmp/`（暫存圖同 update zip）可以刪
